@@ -865,6 +865,11 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
         <button class="filter-chip" onclick="setSiblingsFilter('siblings',this)">👨‍👩‍👧‍👦 الإخوات بس</button>
         <button class="filter-chip" onclick="setSiblingsFilter('nonSiblings',this)">بدون إخوات</button>
       </div>
+      <div class="filter-row" id="sort-chips" style="margin-bottom:12px">
+        <span style="font-size:12px;color:var(--text-dim);font-weight:700;align-self:center">ترتيب:</span>
+        <button class="filter-chip" data-sort="alpha" onclick="setStudentsSort('alpha')">🔤 أبجدي (أ → ي)</button>
+        <button class="filter-chip" data-sort="newest" onclick="setStudentsSort('newest')">🆕 الأحدث إضافة</button>
+      </div>
       <div class="filter-row" id="class-chips" style="margin-bottom:12px"></div>
       <div id="students-list"><div class="loading"><div class="spinner"></div>جاري التحميل…</div></div>
     </div>
@@ -2520,6 +2525,7 @@ let ownServantUnsub = null; // بث لحظي على مستند الخادم بت
 let servantsUnsub = null;   // بث لحظي على قائمة الخدام في تبويب المتابعة — عشان أي تغيير (قبول/رفض/ترقية/حذف) يظهر لكل الأدمنز فورًا
 let explicitAuthAction = false; // بيتحط true بس لما الخادم يدوس زرار "دخول" بنفسه، عشان نفرّق بين جلسة محمولة من موقع تاني على نفس الدومين ودخول مقصود فعلاً
 let bdayMonth = 0, absenceFilter = 'all', attendanceFilter = 'all', verseFilter = 'all', noteFilter = 'all';
+let studentsSort = ''; // '' (الترتيب الافتراضي) | 'alpha' | 'newest' — بيتلغي بالضغط على نفس الزرار تاني
 let siblingsFilter = 'all'; // 'all' | 'siblings' | 'nonSiblings' (تبويب المخدومين)
 let classFilter = 'all'; // 'all' | <classId> | 'none' (فلتر الفصل — تبويب المخدومين)
 let currentClassTab = localStorage.getItem('hdour_attendanceClassTab') || ''; // <classId> — التاب المختار فوق في شاشة الحضور، بيتحدد أول فصل موجود لما الفصول توصل
@@ -4784,6 +4790,12 @@ window.setSiblingsFilter = (val, btn) => {
   renderStudentsList();
 };
 
+window.setStudentsSort = (val) => {
+  studentsSort = (studentsSort === val) ? '' : val; // الضغط على نفس الزرار تاني بيلغي الترتيب
+  document.querySelectorAll('#sort-chips .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.sort === studentsSort));
+  renderStudentsList();
+};
+
 window.setClassFilter = (val) => {
   classFilter = val;
   renderClassChips();
@@ -4824,7 +4836,12 @@ function renderStudentsList() {
   else if (cf && cf !== 'all') list = list.filter(s => s.classSection === cf);
 
   // ترتيب اللستة عشان كل الإخوات (نفس الاسم بالظبط من اسم الأب لحد آخر اسم) يظهروا ورا بعض مجموعين — دايمًا، حتى وقت البحث
-  list = [...list].sort((a, b) => {
+  const byAlpha = (a, b) => (a.name || '').localeCompare(b.name || '', 'ar');
+  if (studentsSort === 'alpha') {
+    list = [...list].sort(byAlpha);
+  } else if (studentsSort === 'newest') {
+    list = [...list].sort((a, b) => (tsMs(b.createdAt) - tsMs(a.createdAt)) || byAlpha(a, b));
+  } else list = [...list].sort((a, b) => {
     const ka = siblingSortKey(a, siblingInfo);
     const kb = siblingSortKey(b, siblingInfo);
     const c = ka.localeCompare(kb, 'ar');
@@ -4841,9 +4858,12 @@ function renderStudentsList() {
   if (siblingsFilter === 'siblings') {
     const byGid = {};
     list.forEach(s => { const g = siblingInfo[s.id].gid; (byGid[g] = byGid[g] || []).push(s); });
+    const newestOf = g => Math.max(...g.map(x => tsMs(x.createdAt)));
     const groups = Object.keys(byGid)
       .sort((x, y) => x.localeCompare(y, 'ar'))
       .map(gid => [...byGid[gid]].sort((x, y) => x.name.localeCompare(y.name, 'ar')));
+    if (studentsSort === 'alpha') groups.sort((x, y) => x[0].name.localeCompare(y[0].name, 'ar'));
+    else if (studentsSort === 'newest') groups.sort((x, y) => (newestOf(y) - newestOf(x)) || x[0].name.localeCompare(y[0].name, 'ar'));
     stuListCount = groups.reduce((n, g) => n + g.length, 0);
     updateStuCount();
     cont.innerHTML = groups.map(g => {
