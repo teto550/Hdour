@@ -865,10 +865,13 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
         <button class="filter-chip" onclick="setSiblingsFilter('siblings',this)">👨‍👩‍👧‍👦 الإخوات بس</button>
         <button class="filter-chip" onclick="setSiblingsFilter('nonSiblings',this)">بدون إخوات</button>
       </div>
-      <div class="filter-row" id="sort-chips" style="margin-bottom:12px">
-        <span style="font-size:12px;color:var(--text-dim);font-weight:700;align-self:center">ترتيب:</span>
-        <button class="filter-chip" data-sort="alpha" onclick="setStudentsSort('alpha')">🔤 أبجدي (أ → ي)</button>
-        <button class="filter-chip" data-sort="newest" onclick="setStudentsSort('newest')">🆕 الأحدث إضافة</button>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <label for="students-sort-select" style="font-size:13px;color:var(--text-dim);font-weight:700;white-space:nowrap">↕️ ترتيب:</label>
+        <select id="students-sort-select" onchange="setStudentsSort(this.value)" style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;font-weight:600;padding:9px 12px;cursor:pointer">
+          <option value="">بدون ترتيب (الافتراضي)</option>
+          <option value="alpha">🔤 أبجدي (أ → ي)</option>
+          <option value="newest">🆕 الأحدث إضافة للجروب</option>
+        </select>
       </div>
       <div class="filter-row" id="class-chips" style="margin-bottom:12px"></div>
       <div id="students-list"><div class="loading"><div class="spinner"></div>جاري التحميل…</div></div>
@@ -2525,7 +2528,7 @@ let ownServantUnsub = null; // بث لحظي على مستند الخادم بت
 let servantsUnsub = null;   // بث لحظي على قائمة الخدام في تبويب المتابعة — عشان أي تغيير (قبول/رفض/ترقية/حذف) يظهر لكل الأدمنز فورًا
 let explicitAuthAction = false; // بيتحط true بس لما الخادم يدوس زرار "دخول" بنفسه، عشان نفرّق بين جلسة محمولة من موقع تاني على نفس الدومين ودخول مقصود فعلاً
 let bdayMonth = 0, absenceFilter = 'all', attendanceFilter = 'all', verseFilter = 'all', noteFilter = 'all';
-let studentsSort = ''; // '' (الترتيب الافتراضي) | 'alpha' | 'newest' — بيتلغي بالضغط على نفس الزرار تاني
+let studentsSort = ''; // '' (الترتيب الافتراضي) | 'alpha' | 'newest' — من القايمة المنسدلة في تاب المخدومين
 let siblingsFilter = 'all'; // 'all' | 'siblings' | 'nonSiblings' (تبويب المخدومين)
 let classFilter = 'all'; // 'all' | <classId> | 'none' (فلتر الفصل — تبويب المخدومين)
 let currentClassTab = localStorage.getItem('hdour_attendanceClassTab') || ''; // <classId> — التاب المختار فوق في شاشة الحضور، بيتحدد أول فصل موجود لما الفصول توصل
@@ -4791,8 +4794,8 @@ window.setSiblingsFilter = (val, btn) => {
 };
 
 window.setStudentsSort = (val) => {
-  studentsSort = (studentsSort === val) ? '' : val; // الضغط على نفس الزرار تاني بيلغي الترتيب
-  document.querySelectorAll('#sort-chips .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.sort === studentsSort));
+  studentsSort = val || ''; // '' = بدون ترتيب (الافتراضي)
+  const sel = document.getElementById('students-sort-select'); if (sel && sel.value !== studentsSort) sel.value = studentsSort;
   renderStudentsList();
 };
 
