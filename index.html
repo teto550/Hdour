@@ -7068,8 +7068,8 @@ window.openProfile = (id) => {
   if (profHistFor !== id) { profHistFor = id; profHistAll = false; }
   const cls0 = s.classSection || '';
   const isAdm = currentRole === 'admin'; // تسجيل الحضور القديم للأدمن بس
-  const CS = isAdm ? classSessCache[cls0] : null;
-  if (isAdm && (!CS || Date.now() - CS.ts > CLASS_SESS_TTL)) loadClassSessionDates(cls0).then(() => { if (currentProfileId === id) openProfile(id); }).catch(()=>{});
+  const CS = classSessCache[cls0]; // كل الأدوار بتشوف كل أيام حضور الفصل
+  if (!CS || Date.now() - CS.ts > CLASS_SESS_TTL) loadClassSessionDates(cls0).then(() => { if (currentProfileId === id) openProfile(id); }).catch(()=>{});
   // الحضور مرة في الأسبوع: يوم حضور الولد = اليوم (خميس/جمعة) اللي حضر فيه أكتر، فمبنعرضش أيام حضور الفصل اللي في يوم تاني
   // والتسميع اللي متسجل على تاريخ مش في يوم حضور الولد (زي خميس لولد بيحضر الجمعة) بيظهر على يوم الحضور بتاعه في نفس الأسبوع
   const wCnt = {}; Object.keys(H?.att||{}).forEach(d => { const w = keyWeekday(d); wCnt[w] = (wCnt[w] || 0) + 1; });
@@ -7080,10 +7080,10 @@ window.openProfile = (id) => {
     if (W !== null && keyWeekday(v) !== W) { const [yy, mm, dd] = v.split('-').map(Number); const dt = new Date(yy, mm - 1, dd); dt.setDate(dt.getDate() + ((W - dt.getDay() + 7) % 7)); row = toLocalDateKey(dt); }
     verRows[row] = H.ver[v];
   });
-  const sessRows = [...(isAdm ? classSessionLookup()(cls0) : []), ...(CS ? CS.dates : [])].filter(d => W === null || keyWeekday(d) === W);
+  const sessRows = [...classSessionLookup()(cls0), ...(CS ? CS.dates : [])]; // كل أيام الفصل من غير فلتر يوم الأسبوع
   const relevantAll = [...new Set([...sessRows, ...Object.keys(H?.att||{}), ...Object.keys(verRows)])].sort().reverse();
-  const HLIM = isAdm ? 8 : 5;
-  const relevantDates = (isAdm && profHistAll) ? relevantAll : relevantAll.slice(0, HLIM);
+  const HLIM = 8;
+  const relevantDates = profHistAll ? relevantAll : relevantAll.slice(0, HLIM);
   const histHTML = relevantAll.length ? `
     <div style="padding:0 16px 16px">
       <div class="section-title" style="margin-bottom:10px">📅 سجل الحضور والتسميع</div>
@@ -7102,7 +7102,7 @@ window.openProfile = (id) => {
             : `<span style="font-size:11px;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--text-dim);opacity:.4;border-radius:5px;padding:2px 7px">سماع</span>`}
         </div>`;
       }).join('')}
-      ${isAdm && relevantAll.length > 8 ? `<button onclick="toggleProfHistAll()" style="margin-top:10px;width:100%;font-family:'Cairo',sans-serif;cursor:pointer;font-size:12px;font-weight:700;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--text-dim);border-radius:9px;padding:8px">${profHistAll ? 'عرض أقل ▲' : `عرض كل الأيام (${relevantAll.length}) ▼`}</button>` : ''}
+      ${relevantAll.length > HLIM ? `<button onclick="toggleProfHistAll()" style="margin-top:10px;width:100%;font-family:'Cairo',sans-serif;cursor:pointer;font-size:12px;font-weight:700;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--text-dim);border-radius:9px;padding:8px">${profHistAll ? 'عرض أقل ▲' : `عرض كل الأيام (${relevantAll.length}) ▼`}</button>` : ''}
     </div>` : '';
 
   const badBanner = bk.size ? `<div style="padding:16px 16px 0"><div class="bad-banner">🚩 بيانات خاطئة: ${badLabelsOf(s).join('، ')}</div></div>` : '';
