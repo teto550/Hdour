@@ -975,6 +975,39 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
         </details>
       </div>
 
+      <div class="filter-bar" style="margin-bottom:10px">
+        <details class="filter-acc">
+          <summary class="filter-acc-header">
+            <span class="section-title">📅 الحضور الشهري</span>
+            <span class="filter-acc-right"><span class="filter-acc-value" id="month-att-value">مش مفعّل</span><span class="filter-acc-chevron">⌄</span></span>
+          </summary>
+          <div class="filter-acc-body">
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <select class="field-select" id="month-att-month" style="flex:2;margin-bottom:0" onchange="setMonthAtt('')">
+              <option value="0">— اختار الشهر —</option>
+              <option value="1">يناير</option>
+              <option value="2">فبراير</option>
+              <option value="3">مارس</option>
+              <option value="4">أبريل</option>
+              <option value="5">مايو</option>
+              <option value="6">يونيو</option>
+              <option value="7">يوليو</option>
+              <option value="8">أغسطس</option>
+              <option value="9">سبتمبر</option>
+              <option value="10">أكتوبر</option>
+              <option value="11">نوفمبر</option>
+              <option value="12">ديسمبر</option>
+              </select>
+              <select class="field-select" id="month-att-year" style="flex:1;margin-bottom:0" onchange="setMonthAtt('')"></select>
+            </div>
+            <div class="filter-row" id="month-att-sort">
+              <button class="filter-chip active" onclick="setMonthAttSort('','desc',this)">⬇️ الأكثر حضور الأول</button>
+              <button class="filter-chip" onclick="setMonthAttSort('','asc',this)">⬆️ الأقل حضور الأول</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
       <div class="filter-bar" data-pc="hide" style="margin-bottom:10px">
         <details class="filter-acc">
           <summary class="filter-acc-header">
@@ -1098,6 +1131,39 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
               <button class="filter-chip" onclick="setWaAttendanceFilter(3,this)">حضر آخر 3 مرات</button>
               <button class="filter-chip" onclick="setWaAttendanceFilter(4,this)">حضر آخر 4 مرات</button>
               <button class="filter-chip" onclick="setWaAttendanceFilter(5,this)">حضر آخر 5 مرات</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="filter-bar" style="margin-bottom:12px">
+        <details class="filter-acc">
+          <summary class="filter-acc-header">
+            <span class="section-title">📅 الحضور الشهري</span>
+            <span class="filter-acc-right"><span class="filter-acc-value" id="wa-month-att-value">مش مفعّل</span><span class="filter-acc-chevron">⌄</span></span>
+          </summary>
+          <div class="filter-acc-body">
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <select class="field-select" id="wa-month-att-month" style="flex:2;margin-bottom:0" onchange="setMonthAtt('wa-')">
+              <option value="0">— اختار الشهر —</option>
+              <option value="1">يناير</option>
+              <option value="2">فبراير</option>
+              <option value="3">مارس</option>
+              <option value="4">أبريل</option>
+              <option value="5">مايو</option>
+              <option value="6">يونيو</option>
+              <option value="7">يوليو</option>
+              <option value="8">أغسطس</option>
+              <option value="9">سبتمبر</option>
+              <option value="10">أكتوبر</option>
+              <option value="11">نوفمبر</option>
+              <option value="12">ديسمبر</option>
+              </select>
+              <select class="field-select" id="wa-month-att-year" style="flex:1;margin-bottom:0" onchange="setMonthAtt('wa-')"></select>
+            </div>
+            <div class="filter-row" id="wa-month-att-sort">
+              <button class="filter-chip active" onclick="setMonthAttSort('wa-','desc',this)">⬇️ الأكثر حضور الأول</button>
+              <button class="filter-chip" onclick="setMonthAttSort('wa-','asc',this)">⬆️ الأقل حضور الأول</button>
             </div>
           </div>
         </details>
@@ -5211,22 +5277,22 @@ function buildWaMessageFor(s) {
 
 function waHasPhone(s) { return !!getWaPhone(s); }
 
+let waAttPending = false, waAttError = false, waMonthStats = null;
+const waAttRerender = (first) => { if (first) waChecked = new Set(waRecipientsSource().filter(waHasPhone).map(s => s.id)); renderWaRecipientsList(); };
 function waRecipientsSource() {
   let list = [...classScope(ownClassStudents())]; // الرسائل تفضل لمخدومين فصل الخادم بس
-  const dates = attSessionDates();
+  waAttPending = false; waAttError = false; waMonthStats = null;
   if (waBdayMonth > 0) {
     list = list.filter(s => s.dob && new Date(s.dob).getMonth() + 1 === waBdayMonth);
   }
-  if ((waAbsenceFilter !== 'all' || waAttendanceFilter !== 'all') && dates.length > 0) {
-    const sessOf = classSessionLookup();
-    if (waAbsenceFilter !== 'all') {
-      const n = parseInt(waAbsenceFilter);
-      list = list.filter(s => { const last = sessOf(s.classSection).slice(-n); return !last.length || last.every(d => !allAttendance[d]?.[s.id]); });
-    }
-    if (waAttendanceFilter !== 'all') {
-      const n = parseInt(waAttendanceFilter);
-      list = list.filter(s => { const last = sessOf(s.classSection).slice(-n); return last.length > 0 && last.every(d => !!allAttendance[d]?.[s.id]); });
-    }
+  if (waAbsenceFilter !== 'all' || waAttendanceFilter !== 'all') {
+    const cls = [...new Set(classScope(ownClassStudents()).map(s => s.classSection || ''))];
+    const data = attFGet('wa-streak', 'streak|' + attScope().join(',') + '|' + cls.join(','), () => loadStreakAtt(cls), waAttRerender);
+    if (data === 'error') { waAttError = true; return []; }
+    if (!data) { waAttPending = true; return []; }
+    const so = attSessionsOf(data);
+    if (waAbsenceFilter !== 'all') { const n = parseInt(waAbsenceFilter); list = list.filter(s => passAbsent(s, n, data, so)); }
+    if (waAttendanceFilter !== 'all') { const n = parseInt(waAttendanceFilter); list = list.filter(s => passAttended(s, n, data, so)); }
   }
   const siblingInfo = computeSiblingInfo(classScope(ownClassStudents()));
   if (waSiblingsFilter === 'siblings') {
@@ -5243,6 +5309,14 @@ function waRecipientsSource() {
     list = list.filter(s => !s.waGroupAdded);
   } else if (waGroupFilter === 'added') {
     list = list.filter(s => !!s.waGroupAdded);
+  }
+  const ym = monthAttYm('wa-');
+  if (ym) {
+    const data = attFGet('wa-month', 'month|' + ym + '|' + attScope().join(','), () => getMonthAtt(ym), waAttRerender);
+    if (data === 'error') { waAttError = true; return []; }
+    if (!data) { waAttPending = true; return []; }
+    waMonthStats = monthStatsOf(list, data);
+    list = sortByMonthStats(list, waMonthStats, monthAtt['wa-'].sort);
   }
   return list;
 }
@@ -5301,25 +5375,17 @@ window.setWaGroupFilter = (val, btn) => {
 window.renderWaRecipientsList = renderWaRecipientsList;
 function renderWaRecipientsList() {
   const cont = document.getElementById('wa-recipients-list');
-  const waNeedAtt = waAbsenceFilter !== 'all' || waAttendanceFilter !== 'all';
-  if (waNeedAtt && recentAttWeeks < filterWeeks()) {
-    cont.innerHTML = `<div class="loading"><div class="spinner"></div>جاري التحميل…</div>`;
-    ensureRecentAttendance(filterWeeks()).then(() => { waChecked = new Set(waRecipientsSource().filter(waHasPhone).map(s => s.id)); renderWaRecipientsList(); })
-      .catch(e => { console.error(e); cont.innerHTML = '<div class="empty-state">تعذّر تحميل بيانات الحضور<br><button class="action-btn" style="margin-top:10px" onclick="renderWaRecipientsList()">🔄 حاول تاني</button></div>'; });
+  fillMonthAttYears('wa-');
+  const list = waRecipientsSource();
+  if (waAttError) {
+    cont.innerHTML = '<div class="empty-state">تعذّر تحميل بيانات الحضور<br><button class="action-btn" style="margin-top:10px" onclick="retryAttF(\'wa-streak\',\'wa\');retryAttF(\'wa-month\',\'wa\')">🔄 حاول تاني</button></div>';
+    updateWaRecipientsCount();
     return;
   }
-  if (waNeedAtt && attIsStale() && !attRefreshBusy) {
-    attRefreshBusy = true;
-    const prevIds = new Set(waRecipientsSource().filter(waHasPhone).map(s => s.id));
-    ensureRecentAttendance(filterWeeks()).then(() => {
-      attRefreshBusy = false;
-      const nextIds = new Set(waRecipientsSource().filter(waHasPhone).map(s => s.id));
-      nextIds.forEach(id => { if (!prevIds.has(id)) waChecked.add(id); });
-      waChecked = new Set([...waChecked].filter(id => nextIds.has(id)));
-      renderWaRecipientsList();
-    }).catch(() => { attRefreshBusy = false; });
+  if (waAttPending) {
+    cont.innerHTML = `<div class="loading"><div class="spinner"></div>جاري تحميل الحضور…</div>`;
+    return;
   }
-  const list = waRecipientsSource();
   if (!list.length) {
     cont.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div>${inParents() ? 'لا يوجد أولياء أمور' : 'لا يوجد مخدومين'}</div>`;
   } else {
@@ -5333,6 +5399,7 @@ function renderWaRecipientsList() {
         <div class="s-info">
           <div class="s-name">${eh(s.name)}${multi?multiClassTagHTML(s):''}</div>
           <div class="s-sub">${phone ? phone : 'لا يوجد رقم تليفون'}</div>
+          ${waMonthStats ? monthStatHTML(waMonthStats.get(s.id)) : ''}
         </div>
         <button type="button" title="${added ? 'اتضاف للجروب — دوس تشيل العلامة' : 'اعلّمه كمتضاف للجروب'}"
           onclick="toggleWaGroupAdded('${s.id}', ${!added})"
@@ -5527,6 +5594,147 @@ function classSessionLookup() {
   return c => byClass[c || ''] || [];
 }
 function attSessionDates() { return Object.keys(allAttendance).filter(d => allAttendance[d] && Object.keys(allAttendance[d]).length).sort(); }
+
+// ===== بيانات الحضور لفلاتر "الحضور المتصل" و"الغياب" و"الحضور الشهري" =====
+// بتتقرا من فايرستور مباشرة بالشهر (مش من allAttendance اللي البث اللحظي بيعدّل فيه حسب الفصل المفتوح — ده كان بيخلي
+// آخر جلسة تختفي أحيانًا فالفلتر يبص على جلسات أقدم ويطلّع أسامي على إنها حضرت وهي ماحضرتش).
+// الشهور اللي خلصت بتتخزن على الجهاز (3 أيام)، والأيام اللي لسه مفتوحة للتسجيل بتتقرا تاني كل مرة.
+const ATTM_CACHE = 'attm_v1@';
+const attMonthMem = {}, attMonthLoading = {};
+const ymOfKey = k => k.slice(0, 7);
+function prevYm(ym) { let [y, m] = ym.split('-').map(Number); m--; if (!m) { m = 12; y--; } return `${y}-${String(m).padStart(2, '0')}`; }
+// أبكر يوم لسه ممكن يتسجل عليه حضور (فصل الخميس مفتوح لحد التلات) — اللي قبله نهائي
+function attOpenMinKey() { const ks = allClasses.map(c => attKey(c.id)); ks.push(todayKey()); return ks.sort()[0]; }
+async function fetchAttRange(from, to) {
+  const scope = attScope(), out = {};
+  let snap;
+  try {
+    snap = await countedGetDocs(scope.length
+      ? query(collection(db,'attendance'), where('date','>=', from), where('date','<=', to), where('classSection','in', scope))
+      : query(collection(db,'attendance'), where('date','>=', from), where('date','<=', to)), 'attendance (فلاتر الحضور - شهر)');
+  } catch (e) {
+    if (!scope.length) throw e;
+    console.warn('أنشئ index مركب لـ attendance (classSection + date):', e && e.message);
+    snap = await countedGetDocs(query(collection(db,'attendance'), where('classSection','in', scope)), 'attendance (فلاتر الحضور - بدون index)');
+  }
+  snap.docs.forEach(x => { const v = x.data(); if (!v.date || !v.studentId || v.date < from || v.date > to) return; (out[v.date] ||= {})[v.studentId] = (v.classSection ?? null); });
+  return out;
+}
+// حضور شهر كامل: { 'YYYY-MM-DD': { studentId: classSection } }
+async function getMonthAtt(ym) {
+  const mk = attScope().join(',') + '|' + ym, from = ym + '-01', to = ym + '-31', openMin = attOpenMinKey();
+  const m = attMonthMem[mk], age = m ? Date.now() - m.ts : 1e15;
+  if (m && age < 3 * 864e5 && (m.doneTo > to || Date.now() - m.liveTs < 30000)) return m.data;
+  if (attMonthLoading[mk]) return attMonthLoading[mk];
+  return (attMonthLoading[mk] = (async () => {
+    let e = m;
+    if (!e) { try { e = JSON.parse((await idbGet(ATTM_CACHE + mk)) || 'null'); } catch (_) {} }
+    let data, ts;
+    if (e && e.data && e.doneTo && Date.now() - (e.ts || 0) < 3 * 864e5) {
+      ts = e.ts;
+      if (e.doneTo > to) data = e.data;
+      else {
+        const qFrom = e.doneTo > from ? e.doneTo : from;
+        data = {};
+        for (const k in e.data) if (k < qFrom) data[k] = e.data[k];
+        Object.assign(data, await fetchAttRange(qFrom, to));
+      }
+    } else { data = await fetchAttRange(from, to); ts = Date.now(); }
+    attMonthMem[mk] = { ts, liveTs: Date.now(), doneTo: openMin, data };
+    idbSet(ATTM_CACHE + mk, JSON.stringify({ ts, doneTo: openMin, data }));
+    return data;
+  })().finally(() => { delete attMonthLoading[mk]; }));
+}
+// لما حضور يوم قديم يتضاف/يتشال من ملف المخدوم: نمسح الشهر ده من الكاش
+function attMonthInvalidate(date) {
+  const ym = ymOfKey(date || '');
+  for (const k in attMonthMem) if (k.endsWith('|' + ym)) delete attMonthMem[k];
+  for (const k in attFState) attFState[k].ts = 0;
+}
+// جلسات كل فصل = الأيام اللي اتسجل فيها حضور لحد من الفصل ده (بالفصل المكتوب في سجل الحضور نفسه)
+function attSessionsOf(data) {
+  const cm = new Map(allStudents.map(x => [x.id, x.classSection || '']));
+  const by = {};
+  Object.keys(data).sort().forEach(d => {
+    const seen = new Set();
+    for (const id in data[d]) {
+      let c = data[d][id];
+      if (c === null || c === undefined) c = cm.get(id);
+      if (c === undefined) continue;
+      if (!seen.has(c)) { seen.add(c); (by[c] ||= []).push(d); }
+    }
+  });
+  return c => by[c || ''] || [];
+}
+// آخر الشهور لحد ما كل فصل في النطاق يبقى عنده 5 جلسات على الأقل (أو 6 شهور بالكتير)
+async function loadStreakAtt(classes) {
+  let ym = ymOfKey(todayKey());
+  const merged = {};
+  for (let i = 0; i < 6; i++) {
+    Object.assign(merged, await getMonthAtt(ym));
+    if (i >= 1) { const so = attSessionsOf(merged); if (classes.every(c => so(c).length >= 5)) break; }
+    ym = prevYm(ym);
+  }
+  return merged;
+}
+// حالة تحميل لكل فلتر: بيرجع البيانات لو جاهزة، وإلا بيبدأ التحميل ويرجع null ('error' لو فشل)
+const attFState = {};
+function attFGet(name, sig, loader, rerender) {
+  const st = attFState[name] ||= {};
+  if (st.err === sig) return 'error';
+  const fresh = st.sig === sig && st.data && Date.now() - st.ts < 30000;
+  if (!fresh && !st.busy) {
+    st.busy = true;
+    const first = !(st.sig === sig && st.data);
+    loader().then(d => { st.sig = sig; st.data = d; st.ts = Date.now(); st.err = null; })
+      .catch(e => { console.error(e); if (!(st.sig === sig && st.data)) st.err = sig; })
+      .finally(() => { st.busy = false; rerender(first); });
+  }
+  return st.sig === sig ? st.data : null;
+}
+window.retryAttF = (name, which) => { if (attFState[name]) attFState[name].err = null; which === 'wa' ? renderWaRecipientsList() : renderFilterList(); };
+// الحضور المتصل: عدد المرات اللي حضرها ورا بعض من آخر جلسة لفصله
+function attStreakOf(s, data, so) { const ss = so(s.classSection); let k = 0; for (let i = ss.length - 1; i >= 0 && data[ss[i]]?.[s.id]; i--) k++; return k; }
+const attLastN = (s, n, so) => so(s.classSection).slice(-n);
+const passAttended = (s, n, data, so) => { const last = attLastN(s, n, so); return last.length === n && last.every(d => !!data[d]?.[s.id]); };
+const passAbsent = (s, n, data, so) => { const last = attLastN(s, n, so); return !last.length || last.every(d => !data[d]?.[s.id]); };
+// الحضور الشهري
+const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const monthAtt = { '': { m: 0, y: new Date().getFullYear(), sort: 'desc' }, 'wa-': { m: 0, y: new Date().getFullYear(), sort: 'desc' } };
+const monthAttYm = p => monthAtt[p].m ? `${monthAtt[p].y}-${String(monthAtt[p].m).padStart(2, '0')}` : '';
+function fillMonthAttYears(p) {
+  const sel = document.getElementById(p + 'month-att-year');
+  if (!sel || sel.options.length) return;
+  const cy = new Date().getFullYear();
+  for (let y = cy + 1; y >= cy - 3; y--) sel.add(new Option(String(y), String(y), false, y === monthAtt[p].y));
+  sel.value = String(monthAtt[p].y);
+}
+function monthAttLabel(p) { const o = monthAtt[p]; return o.m ? `${MONTHS_AR[o.m - 1]} ${o.y} · ${o.sort === 'asc' ? 'الأقل الأول' : 'الأكثر الأول'}` : 'مش مفعّل'; }
+window.setMonthAtt = (p) => {
+  monthAtt[p].m = parseInt(document.getElementById(p + 'month-att-month').value) || 0;
+  monthAtt[p].y = parseInt(document.getElementById(p + 'month-att-year').value) || new Date().getFullYear();
+  document.getElementById(p + 'month-att-value').textContent = monthAttLabel(p);
+  if (p === 'wa-') renderWaRecipientsList(); else renderFilterList();
+};
+window.setMonthAttSort = (p, v, btn) => {
+  monthAtt[p].sort = v;
+  document.querySelectorAll('#' + p + 'month-att-sort .filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(p + 'month-att-value').textContent = monthAttLabel(p);
+  if (p === 'wa-') renderWaRecipientsList(); else renderFilterList();
+};
+// إحصائية الشهر لكل مخدوم: حضر كام من كام جلسة لفصله في الشهر ده
+function monthStatsOf(list, data) {
+  const so = attSessionsOf(data), st = new Map();
+  list.forEach(s => { const ss = so(s.classSection); const a = ss.filter(d => !!data[d]?.[s.id]).length; st.set(s.id, { att: a, total: ss.length, pct: ss.length ? Math.round(a * 100 / ss.length) : 0 }); });
+  return st;
+}
+function sortByMonthStats(list, st, dir) {
+  const sg = dir === 'asc' ? 1 : -1;
+  return [...list].sort((a, b) => { const x = st.get(a.id), y = st.get(b.id); return (x.pct - y.pct) * sg || (x.att - y.att) * sg || (a.name || '').localeCompare(b.name || '', 'ar'); });
+}
+const timesAr = k => k === 1 ? 'مرة' : k === 2 ? 'مرتين' : `${k} مرات`;
+const monthStatHTML = (x) => x ? `<div class="s-sub" style="color:var(--accent);font-weight:700">📅 حضر ${x.att} من ${x.total} في الشهر${x.total ? ` (${x.pct}%)` : ''}</div>` : '';
 // آخر مرة حضور النهارده اتزامن فيها مع السيرفر — لو عدّى أكتر من دقيقتين ومفيش بث لحظي شغال بنجدّده (قراءة حضور النهارده بس)
 let todayAttSyncAt = 0, attRefreshBusy = false;
 const ATT_TTL = 2 * 60 * 1000;
@@ -5639,6 +5847,7 @@ window.profAddAtt = async (date) => {
   });
   H.att[date] = ref.id;
   (allAttendance[date] ||= {})[id] = ref.id;
+  attMonthInvalidate(date);
   openProfile(id);
   const p = date.split('-');
   showToast(`✅ اتسجل حضور ${s?.name || ''} يوم ${p[2]}/${p[1]}/${p[0]}`, 'success');
@@ -5654,6 +5863,7 @@ window.profRemoveAtt = async (date) => {
   deleteDoc(doc(db,'attendance',docId)).catch(e => console.error('attendance delete failed:', e));
   delete H.att[date];
   if (allAttendance[date]) delete allAttendance[date][id];
+  attMonthInvalidate(date);
   openProfile(id);
   showToast('تم حذف الحضور', 'success');
   logActivity('حذف حضور يوم قديم', `${s?.name || ''} — ${date}`);
@@ -6340,7 +6550,10 @@ window.exportFilterExcel = async () => {
   if (!list.length) { showToast('مفيش نتايج للتصدير', 'error'); return; }
   try {
     if (recentAttWeeks < Math.max(filterWeeks(), RECENT_WINDOW_WEEKS)) await ensureRecentAttendance(filterWeeks());
-    const sessOf = classSessionLookup();
+    // لو فلتر الغياب/الحضور المتصل شغال بنستخدم نفس بيانات الحضور اللي الفلتر اشتغل عليها
+    const stk = (absenceFilter !== 'all' || attendanceFilter !== 'all') && attFState['f-streak']?.data && attFState['f-streak'].data !== 'error' ? attFState['f-streak'].data : null;
+    const AD = stk || allAttendance;
+    const sessOf = stk ? attSessionsOf(stk) : classSessionLookup();
     const fmt = d => { const q = d.split('-'); return `${q[2]}/${q[1]}/${q[0]}`; };
     const nAbs = absenceFilter !== 'all' ? parseInt(absenceFilter) : 0;
     const par = inParents(); // أولياء الأمور: التليفونات في مصفوفة phones مش خانات أب/أم/مخدوم
@@ -6349,8 +6562,8 @@ window.exportFilterExcel = async () => {
       : ['الاسم', nAbs ? `أيام الغياب (آخر ${nAbs})` : 'أيام الغياب', 'عدد مرات الحضور', 'من أصل (جلسات)', 'تليفون الأب', 'تليفون الأم', 'تليفون المخدوم', 'أرقام أخرى'];
     const rows = list.map(s => {
       const sess = sessOf(s.classSection);
-      const absent = sess.filter(d => !allAttendance[d]?.[s.id]);
-      const shown = nAbs ? sess.slice(-nAbs).filter(d => !allAttendance[d]?.[s.id]) : absent;
+      const absent = sess.filter(d => !AD[d]?.[s.id]);
+      const shown = nAbs ? sess.slice(-nAbs).filter(d => !AD[d]?.[s.id]) : absent;
       const attended = sess.length - absent.length;
       if (par) return [s.name || '', shown.map(fmt).join('، '), attended, sess.length, parentPhones(s).join(' / '), s.address || ''];
       return [
@@ -6364,8 +6577,16 @@ window.exportFilterExcel = async () => {
         (hasRolePhones(s) ? (s.otherPhones || []) : (s.phones || [])).filter(Boolean).join(' / ')
       ];
     });
+    // الحضور الشهري (لو متفعّل): 3 أعمدة في الآخر
+    const FM = window._lastFilterMonth, widths = par ? [26, 40, 12, 12, 30, 34] : [26, 40, 12, 12, 16, 16, 16, 22];
+    if (FM) {
+      const [fy, fmn] = FM.ym.split('-');
+      head.push(`حضور ${MONTHS_AR[parseInt(fmn) - 1]} ${fy}`, 'من أصل (جلسات الشهر)', 'نسبة الحضور');
+      rows.forEach((r, i) => { const x = FM.stats.get(list[i].id) || { att: 0, total: 0, pct: 0 }; r.push(x.att, x.total, x.total ? x.pct + '%' : '-'); });
+      widths.push(16, 16, 12);
+    }
     const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
-    styleSimpleSheet(ws, head.length, rows.length, par ? [26, 40, 12, 12, 30, 34] : [26, 40, 12, 12, 16, 16, 16, 22]);
+    styleSimpleSheet(ws, head.length, rows.length, widths);
     // أرقام التليفونات تفضل نص عشان الصفر اللي في الأول ميتشالش
     for (let r = 1; r <= rows.length; r++) for (let c = 4; c <= (par ? 4 : 7); c++) { const a = XLSX.utils.encode_cell({ r, c }); if (ws[a]) { ws[a].t = 's'; ws[a].z = '@'; } }
     const wb = XLSX.utils.book_new();
@@ -6382,6 +6603,7 @@ window.renderFilterList = renderFilterList;
 function renderFilterList() {
   const cont = document.getElementById('filter-list');
   renderFilterClassChips();
+  fillMonthAttYears('');
   if ((absenceFilter !== 'all' || attendanceFilter !== 'all') && recentAttWeeks < filterWeeks()) {
     cont.innerHTML = `<div class="loading"><div class="spinner"></div>جاري التحميل…</div>`;
     ensureRecentAttendance(filterWeeks()).then(renderFilterList).catch(()=>{ cont.innerHTML = '<div class="empty-state">تعذّر التحميل<br><button class="action-btn" style="margin-top:10px" onclick="renderFilterList()">🔄 حاول تاني</button></div>'; });
@@ -6410,16 +6632,24 @@ function renderFilterList() {
   if (bdayMonth > 0) {
     list = list.filter(s => s.dob && new Date(s.dob).getMonth() + 1 === bdayMonth);
   }
-  if ((absenceFilter !== 'all' || attendanceFilter !== 'all') && dates.length > 0) {
-    const sessOf = classSessionLookup();
-    if (absenceFilter !== 'all') {
-      const n = parseInt(absenceFilter);
-      list = list.filter(s => { const last = sessOf(s.classSection).slice(-n); return !last.length || last.every(d => !allAttendance[d]?.[s.id]); });
-    }
-    if (attendanceFilter !== 'all') {
-      const n = parseInt(attendanceFilter);
-      list = list.filter(s => { const last = sessOf(s.classSection).slice(-n); return last.length > 0 && last.every(d => !!allAttendance[d]?.[s.id]); });
-    }
+  let stkData = null, stkSo = null, fMonthStats = null;
+  const fAttRerender = () => { if (document.getElementById('tab-filters')?.style.display === 'block') renderFilterList(); };
+  const fAttErr = name => { cont.innerHTML = `<div class="empty-state">تعذّر تحميل بيانات الحضور<br><button class="action-btn" style="margin-top:10px" onclick="retryAttF('${name}')">🔄 حاول تاني</button></div>`; };
+  if (absenceFilter !== 'all' || attendanceFilter !== 'all') {
+    const cls = [...new Set(list.map(s => s.classSection || ''))];
+    stkData = attFGet('f-streak', 'streak|' + attScope().join(',') + '|' + cls.join(','), () => loadStreakAtt(cls), fAttRerender);
+    if (stkData === 'error') return fAttErr('f-streak');
+    if (!stkData) { cont.innerHTML = `<div class="loading"><div class="spinner"></div>جاري تحميل الحضور…</div>`; return; }
+    stkSo = attSessionsOf(stkData);
+    if (absenceFilter !== 'all') { const n = parseInt(absenceFilter); list = list.filter(s => passAbsent(s, n, stkData, stkSo)); }
+    if (attendanceFilter !== 'all') { const n = parseInt(attendanceFilter); list = list.filter(s => passAttended(s, n, stkData, stkSo)); }
+  }
+  const fYm = monthAttYm('');
+  let fMonthData = null;
+  if (fYm) {
+    fMonthData = attFGet('f-month', 'month|' + fYm + '|' + attScope().join(','), () => getMonthAtt(fYm), fAttRerender);
+    if (fMonthData === 'error') return fAttErr('f-month');
+    if (!fMonthData) { cont.innerHTML = `<div class="loading"><div class="spinner"></div>جاري تحميل حضور الشهر…</div>`; return; }
   }
   if (verseFilter !== 'all') {
     const vDates = verseSessionDates();
@@ -6448,6 +6678,8 @@ function renderFilterList() {
     const c = ka.localeCompare(kb, 'ar');
     return c !== 0 ? c : a.name.localeCompare(b.name, 'ar');
   });
+  if (fMonthData) { fMonthStats = monthStatsOf(list, fMonthData); list = sortByMonthStats(list, fMonthStats, monthAtt[''].sort); }
+  window._lastFilterMonth = fMonthStats ? { ym: fYm, stats: fMonthStats } : null;
   document.getElementById('filter-count').textContent = `${list.length} ${inParents() ? 'ولي أمر' : 'مخدوم'}`;
   window._lastFilterList = list;
   { const eb = document.getElementById('filter-export-btn'); if (eb) eb.style.display = list.length ? '' : 'none'; }
@@ -6465,15 +6697,15 @@ function renderFilterList() {
     }
     if (absenceFilter !== 'all' || attendanceFilter !== 'all') {
       // تشخيص فلتر الحضور/الغياب: بيوري الجلسات اللي الفلتر شايفها لكل فصل وكام واحد حضر في كل جلسة
-      const n = Math.max(parseInt(absenceFilter)||0, parseInt(attendanceFilter)||0), so = classSessionLookup(), al0 = getAllowedAssignedClasses();
+      const n = Math.max(parseInt(absenceFilter)||0, parseInt(attendanceFilter)||0), so = stkSo || classSessionLookup(), al0 = getAllowedAssignedClasses(), AD = stkData || allAttendance;
       const vis = classScope(allStudents.filter(s => currentRole === 'admin' || !al0.length || al0.includes(s.classSection)));
       const byC = {}; vis.forEach(s => (byC[s.classSection || ''] ||= []).push(s));
       const fm = d => { const q = d.split('-'); return q[2] + '/' + q[1]; };
       const rowsD = Object.keys(byC).filter(c => c !== SERVANTS_CLASS_ID).map(c => {
         const ss = so(c);
-        return `${classLabel(c)}: ${ss.length ? ss.slice(-n).map(d => fm(d) + ' (' + byC[c].filter(s => allAttendance[d]?.[s.id]).length + '/' + byC[c].length + ')').join(' · ') : 'مفيش جلسات محمّلة'} — إجمالي الجلسات المحمّلة ${ss.length}`;
+        return `${classLabel(c)}: ${ss.length ? ss.slice(-n).map(d => fm(d) + ' (' + byC[c].filter(s => AD[d]?.[s.id]).length + '/' + byC[c].length + ')').join(' · ') : 'مفيش جلسات محمّلة'} — إجمالي الجلسات المحمّلة ${ss.length}`;
       });
-      dbg += `<div style="margin-top:12px;font-size:11px;opacity:.7;line-height:1.9">[تشخيص الحضور] الفلتر بيبص على آخر ${n} جلسة لكل فصل (الجلسة = يوم اتسجل فيه حضور لحد من الفصل، واليوم الحالي بيتحسب لو فيه حد اتسجل). الأرقام: كام حضر / كام مخدوم.<br>${rowsD.join('<br>')}<br>فترة التحميل: آخر ${recentAttWeeks} أسبوع</div>`;
+      dbg += `<div style="margin-top:12px;font-size:11px;opacity:.7;line-height:1.9">[تشخيص الحضور] الفلتر بيبص على آخر ${n} جلسة لكل فصل (الجلسة = يوم اتسجل فيه حضور لحد من الفصل، واليوم الحالي بيتحسب لو فيه حد اتسجل). الأرقام: كام حضر / كام مخدوم.<br>${rowsD.join('<br>')}</div>`;
     }
     cont.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div>لا يوجد نتائج${dbg}</div>`;
     return;
@@ -6494,6 +6726,8 @@ function renderFilterList() {
       <div class="s-info">
         <div class="s-name">${isPar ? parEsc(s.name) : s.name}${multi?multiClassTagHTML(s):''}</div>
         <div class="s-sub">${dob ? '🎂 '+dob+' · ' : ''}حضر ${attCount} مرة</div>
+        ${stkData && attendanceFilter !== 'all' ? `<div class="s-sub" style="color:var(--success);font-weight:700">🔥 حاضر آخر ${timesAr(attStreakOf(s, stkData, stkSo))} ورا بعض</div>` : ''}
+        ${fMonthStats ? monthStatHTML(fMonthStats.get(s.id)) : ''}
         ${notesHTML}
       </div>
       ${isPar
