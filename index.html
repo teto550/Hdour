@@ -5277,11 +5277,11 @@ function buildWaMessageFor(s) {
 
 function waHasPhone(s) { return !!getWaPhone(s); }
 
-let waAttPending = false, waAttError = false, waMonthStats = null;
+let waAttPending = false, waAttError = false, waMonthStats = null, waStk = null;
 const waAttRerender = (first) => { if (first) waChecked = new Set(waRecipientsSource().filter(waHasPhone).map(s => s.id)); renderWaRecipientsList(); };
 function waRecipientsSource() {
   let list = [...classScope(ownClassStudents())]; // الرسائل تفضل لمخدومين فصل الخادم بس
-  waAttPending = false; waAttError = false; waMonthStats = null;
+  waAttPending = false; waAttError = false; waMonthStats = null; waStk = null;
   if (waBdayMonth > 0) {
     list = list.filter(s => s.dob && new Date(s.dob).getMonth() + 1 === waBdayMonth);
   }
@@ -5291,6 +5291,7 @@ function waRecipientsSource() {
     if (data === 'error') { waAttError = true; return []; }
     if (!data) { waAttPending = true; return []; }
     const so = attSessionsOf(data);
+    if (waAttendanceFilter !== 'all') waStk = { data, so };
     if (waAbsenceFilter !== 'all') { const n = parseInt(waAbsenceFilter); list = list.filter(s => passAbsent(s, n, data, so)); }
     if (waAttendanceFilter !== 'all') { const n = parseInt(waAttendanceFilter); list = list.filter(s => passAttended(s, n, data, so)); }
   }
@@ -5399,6 +5400,7 @@ function renderWaRecipientsList() {
         <div class="s-info">
           <div class="s-name">${eh(s.name)}${multi?multiClassTagHTML(s):''}</div>
           <div class="s-sub">${phone ? phone : 'لا يوجد رقم تليفون'}</div>
+          ${waStk ? `<div class="s-sub" style="color:var(--success);font-weight:700">✅ أيام الحضور: ${attStreakDates(s, waStk.data, waStk.so).map(attDayFmt).join(' · ')}</div>` : ''}
           ${waMonthStats ? monthStatHTML(waMonthStats.get(s.id)) : ''}
         </div>
         <button type="button" title="${added ? 'اتضاف للجروب — دوس تشيل العلامة' : 'اعلّمه كمتضاف للجروب'}"
@@ -5734,7 +5736,10 @@ function sortByMonthStats(list, st, dir) {
   return [...list].sort((a, b) => { const x = st.get(a.id), y = st.get(b.id); return (x.pct - y.pct) * sg || (x.att - y.att) * sg || (a.name || '').localeCompare(b.name || '', 'ar'); });
 }
 const timesAr = k => k === 1 ? 'مرة' : k === 2 ? 'مرتين' : `${k} مرات`;
-const monthStatHTML = (x) => x ? `<div class="s-sub" style="color:var(--accent);font-weight:700">📅 حضر ${x.att} من ${x.total} في الشهر${x.total ? ` (${x.pct}%)` : ''}</div>` : '';
+const monthStatHTML = (x) => x ? `<div class="s-sub" style="color:var(--accent);font-weight:700">📅 ${x.att ? `حضر ${timesAr(x.att)} في هذا الشهر` : 'محضرش ولا مرة في هذا الشهر'} <span style="font-weight:400;opacity:.75">(من ${x.total} ${x.total > 10 || x.total < 3 ? 'يوم' : 'أيام'} حضور)</span></div>` : '';
+// أيام الحضور المتصل (من الأقدم للأحدث) لعرضها تحت الاسم
+function attStreakDates(s, data, so) { const ss = so(s.classSection), out = []; for (let i = ss.length - 1; i >= 0 && data[ss[i]]?.[s.id]; i--) out.unshift(ss[i]); return out; }
+const attDayFmt = d => { const q = d.split('-'); return `${+q[2]}/${+q[1]}`; };
 // آخر مرة حضور النهارده اتزامن فيها مع السيرفر — لو عدّى أكتر من دقيقتين ومفيش بث لحظي شغال بنجدّده (قراءة حضور النهارده بس)
 let todayAttSyncAt = 0, attRefreshBusy = false;
 const ATT_TTL = 2 * 60 * 1000;
@@ -6725,8 +6730,10 @@ function renderFilterList() {
       ${studentAvatarHTML(s,'s-avatar')}
       <div class="s-info">
         <div class="s-name">${isPar ? parEsc(s.name) : s.name}${multi?multiClassTagHTML(s):''}</div>
-        <div class="s-sub">${dob ? '🎂 '+dob+' · ' : ''}حضر ${attCount} مرة</div>
-        ${stkData && attendanceFilter !== 'all' ? `<div class="s-sub" style="color:var(--success);font-weight:700">🔥 حاضر آخر ${timesAr(attStreakOf(s, stkData, stkSo))} ورا بعض</div>` : ''}
+        ${(stkData && attendanceFilter !== 'all') || fMonthStats
+          ? (dob ? `<div class="s-sub">🎂 ${dob}</div>` : '')
+          : `<div class="s-sub">${dob ? '🎂 '+dob+' · ' : ''}حضر ${attCount} مرة</div>`}
+        ${stkData && attendanceFilter !== 'all' ? `<div class="s-sub" style="color:var(--success);font-weight:700">✅ أيام الحضور: ${attStreakDates(s, stkData, stkSo).map(attDayFmt).join(' · ')}</div>` : ''}
         ${fMonthStats ? monthStatHTML(fMonthStats.get(s.id)) : ''}
         ${notesHTML}
       </div>
