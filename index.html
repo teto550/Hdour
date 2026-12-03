@@ -5291,7 +5291,12 @@ function waRecipientsSource() {
     if (data === 'error') { waAttError = true; return []; }
     if (!data) { waAttPending = true; return []; }
     const so = attSessionsOf(data);
-    if (waAttendanceFilter !== 'all') waStk = { data, so };
+    if (waAttendanceFilter !== 'all') {
+      const all = attFGet('wa-all', 'all|' + attScope().join(','), getAllAtt, waAttRerender);
+      if (all === 'error') { waAttError = true; return []; }
+      if (!all) { waAttPending = true; return []; }
+      waStk = all;
+    }
     if (waAbsenceFilter !== 'all') { const n = parseInt(waAbsenceFilter); list = list.filter(s => passAbsent(s, n, data, so)); }
     if (waAttendanceFilter !== 'all') { const n = parseInt(waAttendanceFilter); list = list.filter(s => passAttended(s, n, data, so)); }
   }
@@ -5379,7 +5384,7 @@ function renderWaRecipientsList() {
   fillMonthAttYears('wa-');
   const list = waRecipientsSource();
   if (waAttError) {
-    cont.innerHTML = '<div class="empty-state">تعذّر تحميل بيانات الحضور<br><button class="action-btn" style="margin-top:10px" onclick="retryAttF(\'wa-streak\',\'wa\');retryAttF(\'wa-month\',\'wa\')">🔄 حاول تاني</button></div>';
+    cont.innerHTML = '<div class="empty-state">تعذّر تحميل بيانات الحضور<br><button class="action-btn" style="margin-top:10px" onclick="retryAttF(\'wa-streak\',\'wa\');retryAttF(\'wa-month\',\'wa\');retryAttF(\'wa-all\',\'wa\')">🔄 حاول تاني</button></div>';
     updateWaRecipientsCount();
     return;
   }
@@ -5400,7 +5405,7 @@ function renderWaRecipientsList() {
         <div class="s-info">
           <div class="s-name">${eh(s.name)}${multi?multiClassTagHTML(s):''}</div>
           <div class="s-sub">${phone ? phone : 'لا يوجد رقم تليفون'}</div>
-          ${waStk ? `<div class="s-sub" style="color:var(--success);font-weight:700">✅ أيام الحضور: ${attStreakDates(s, waStk.data, waStk.so).map(attDayFmt).join(' · ')}</div>` : ''}
+          ${waStk ? attTotalHTML(s, waStk) : ''}
           ${waMonthStats ? monthStatHTML(waMonthStats.get(s.id)) : ''}
         </div>
         <button type="button" title="${added ? 'اتضاف للجروب — دوس تشيل العلامة' : 'اعلّمه كمتضاف للجروب'}"
@@ -5623,8 +5628,11 @@ async function fetchAttRange(from, to) {
   return out;
 }
 // حضور شهر كامل: { 'YYYY-MM-DD': { studentId: classSection } }
-async function getMonthAtt(ym) {
-  const mk = attScope().join(',') + '|' + ym, from = ym + '-01', to = ym + '-31', openMin = attOpenMinKey();
+function getMonthAtt(ym) { return getRangeAtt(ym, ym + '-01', ym + '-31'); }
+// كل الحضور من أول البرنامج (لعدد مرات حضور كل مخدوم الكلي) — أول مرة بتقرا كله، وبعد كده الأيام الجديدة بس
+function getAllAtt() { return getRangeAtt('all', '2000-01-01', '2999-12-31'); }
+async function getRangeAtt(ym, from, to) {
+  const mk = attScope().join(',') + '|' + ym, openMin = attOpenMinKey();
   const m = attMonthMem[mk], age = m ? Date.now() - m.ts : 1e15;
   if (m && age < 3 * 864e5 && (m.doneTo > to || Date.now() - m.liveTs < 30000)) return m.data;
   if (attMonthLoading[mk]) return attMonthLoading[mk];
@@ -5650,7 +5658,7 @@ async function getMonthAtt(ym) {
 // لما حضور يوم قديم يتضاف/يتشال من ملف المخدوم: نمسح الشهر ده من الكاش
 function attMonthInvalidate(date) {
   const ym = ymOfKey(date || '');
-  for (const k in attMonthMem) if (k.endsWith('|' + ym)) delete attMonthMem[k];
+  for (const k in attMonthMem) if (k.endsWith('|' + ym) || k.endsWith('|all')) { delete attMonthMem[k]; idbSet(ATTM_CACHE + k, 'null'); }
   for (const k in attFState) attFState[k].ts = 0;
 }
 // جلسات كل فصل = الأيام اللي اتسجل فيها حضور لحد من الفصل ده (بالفصل المكتوب في سجل الحضور نفسه)
@@ -5737,6 +5745,9 @@ function sortByMonthStats(list, st, dir) {
 }
 const timesAr = k => k === 1 ? 'مرة' : k === 2 ? 'مرتين' : `${k} مرات`;
 const monthStatHTML = (x) => x ? `<div class="s-sub" style="color:var(--accent);font-weight:700">📅 ${x.att ? `حضر ${timesAr(x.att)} في هذا الشهر` : 'محضرش ولا مرة في هذا الشهر'} <span style="font-weight:400;opacity:.75">(من ${x.total} ${x.total > 10 || x.total < 3 ? 'يوم' : 'أيام'} حضور)</span></div>` : '';
+// عدد مرات حضور المخدوم الكلي من أول ما اتسجل في البرنامج
+function attTotalOf(s, data) { let k = 0; for (const d in data) if (data[d][s.id]) k++; return k; }
+const attTotalHTML = (s, data) => `<div class="s-sub" style="color:var(--success);font-weight:700">✅ حضر ${timesAr(attTotalOf(s, data))} من أول ما اتسجل</div>`;
 // أيام الحضور المتصل (من الأقدم للأحدث) لعرضها تحت الاسم
 function attStreakDates(s, data, so) { const ss = so(s.classSection), out = []; for (let i = ss.length - 1; i >= 0 && data[ss[i]]?.[s.id]; i--) out.unshift(ss[i]); return out; }
 const attDayFmt = d => { const q = d.split('-'); return `${+q[2]}/${+q[1]}`; };
@@ -6649,6 +6660,12 @@ function renderFilterList() {
     if (absenceFilter !== 'all') { const n = parseInt(absenceFilter); list = list.filter(s => passAbsent(s, n, stkData, stkSo)); }
     if (attendanceFilter !== 'all') { const n = parseInt(attendanceFilter); list = list.filter(s => passAttended(s, n, stkData, stkSo)); }
   }
+  let fAllData = null;
+  if (attendanceFilter !== 'all') {
+    fAllData = attFGet('f-all', 'all|' + attScope().join(','), getAllAtt, fAttRerender);
+    if (fAllData === 'error') return fAttErr('f-all');
+    if (!fAllData) { cont.innerHTML = `<div class="loading"><div class="spinner"></div>جاري تحميل الحضور…</div>`; return; }
+  }
   const fYm = monthAttYm('');
   let fMonthData = null;
   if (fYm) {
@@ -6733,7 +6750,7 @@ function renderFilterList() {
         ${(stkData && attendanceFilter !== 'all') || fMonthStats
           ? (dob ? `<div class="s-sub">🎂 ${dob}</div>` : '')
           : `<div class="s-sub">${dob ? '🎂 '+dob+' · ' : ''}حضر ${attCount} مرة</div>`}
-        ${stkData && attendanceFilter !== 'all' ? `<div class="s-sub" style="color:var(--success);font-weight:700">✅ أيام الحضور: ${attStreakDates(s, stkData, stkSo).map(attDayFmt).join(' · ')}</div>` : ''}
+        ${fAllData ? attTotalHTML(s, fAllData) : ''}
         ${fMonthStats ? monthStatHTML(fMonthStats.get(s.id)) : ''}
         ${notesHTML}
       </div>
