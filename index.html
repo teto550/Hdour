@@ -2891,6 +2891,7 @@ function renderRegClassOptions() {
 window.addClassPrompt = async () => {
   const name = (prompt('اسم الفصل الجديد؟ (مثلاً: فصل ج)') || '').trim();
   if (!name) return;
+  if (allClasses.some(c => normalizeArabic(c.name || '') === normalizeArabic(name))) { showToast(`فيه فصل اسمه "${name}" أصلًا`, 'error'); return; }
   const emoji = (prompt('إيموجي للفصل؟ (اختياري، سيب فاضي لو مش عايز)') || '').trim();
   const dayIn = (prompt('يوم حضور الفصل؟ اكتب 4 للخميس أو 5 للجمعة', '4') || '4').trim();
   const serviceDay = (dayIn === '5' || dayIn === '٥') ? 5 : 4;
@@ -2903,6 +2904,7 @@ window.editClassPrompt = async (id) => {
   const c = classById(id); if (!c) return;
   const name = (prompt('اسم الفصل:', c.name) || '').trim();
   if (!name) return;
+  if (allClasses.some(x => x.id !== id && normalizeArabic(x.name || '') === normalizeArabic(name))) { showToast(`فيه فصل اسمه "${name}" أصلًا`, 'error'); return; }
   const emoji = (prompt('إيموجي الفصل:', c.emoji||'') || '').trim();
   const dayIn = (prompt('يوم حضور الفصل؟ اكتب 4 للخميس أو 5 للجمعة (الحضور هيتسجل في اليوم ده بس)', String(classServiceDay(id))) || String(classServiceDay(id))).trim();
   const serviceDay = (dayIn === '5' || dayIn === '٥') ? 5 : 4;
@@ -3547,6 +3549,9 @@ window.doLogout = async () => {
   if (auth.currentUser) { try { await removePushToken(auth.currentUser); } catch(e) {} }
   if (ownServantUnsub) { ownServantUnsub(); ownServantUnsub = null; }
   if (servantsUnsub) { servantsUnsub(); servantsUnsub = null; }
+  // اقفل أي نافذة مفتوحة (طلبات الانضمام / سجل الأنشطة / ملف مخدوم…) عشان اللي هيدخل بعده مايشوفهاش
+  document.querySelectorAll('.modal-overlay').forEach(m => { if (m.id) m.style.display = 'none'; else m.remove(); });
+  document.body.style.overflow = '';
   await signOut(auth);
 };
 
@@ -4241,6 +4246,8 @@ window.addStudent = async (markToday) => {
   if (dupSrv) { showToast(dupMsg(dupSrv), 'error'); return; }
   const allowed = getAllowedAssignedClasses();
   const targetClass = (currentRole !== 'admin' && allowed.length) ? (allowed.includes(currentClassTab) ? currentClassTab : allowed[0]) : '';
+  // الأدمن وهو فاتح فصل معيّن (مش "كل الفصول" ولا أولياء الأمور): المخدوم الجديد يتحط في الفصل ده بدل ما يختفي في "لسه متقسمش"
+  const adminClass = (currentRole === 'admin' && !adminAllClasses && currentClassTab && currentClassTab !== PARENTS_CLASS_ID && classById(currentClassTab)) ? currentClassTab : '';
   const data = {
     name,
     dob,
@@ -4256,6 +4263,7 @@ window.addStudent = async (markToday) => {
   };
   // لو الخادم مقيد بفصول معينة، أي مخدوم جديد بيضيفه يتحط أوتوماتيك في الفصل الحالي اللى شافه في الواجهة عشان يبقى ضمن الفصول المسموح له
   if (currentRole !== 'admin' && allowed.length) data.classSection = targetClass;
+  else if (adminClass) data.classSection = adminClass;
   const newRef = await addDoc(collection(db,'students'), data); bumpStudentsRev();
   if (newRef?.id) nidxPut({ id: newRef.id, ...data });
   ['new-name','new-dob','new-address','new-map','new-confessor','new-school','new-gender','new-phone-father','new-phone-mother','new-phone-student']
@@ -4263,6 +4271,14 @@ window.addStudent = async (markToday) => {
   newGenderManuallySet = false;
   showToast('تمت الإضافة ✓', 'success');
   await loadStudents();
+  // عدّاد التحديث (studentsRev) بيتكتب بعد ثانيتين (debounce)، فـ loadStudents ممكن ترجع الكاش القديم من غير المخدوم الجديد:
+  // نضيفه محليًا عشان يظهر فورًا، وعشان "إضافة + تسجيل حضور النهارده" يعرف فصله (clsOf) ومايترفضش من القواعد
+  if (newRef?.id && !allStudents.some(x => x.id === newRef.id)) {
+    const nowTs = Timestamp.now();
+    allStudents.push({ id: newRef.id, ...data, createdAt: nowTs, updatedAt: nowTs });
+    allStudents.sort((a, b) => (a.name || '') < (b.name || '') ? -1 : ((a.name || '') > (b.name || '') ? 1 : 0));
+    updateStuCount(); renderStudentsList();
+  }
   logActivity('إضافة مخدوم', name);
   if (markToday && newRef?.id) {
     const okMark = await markPresent(newRef.id);
@@ -10724,8 +10740,28 @@ window.saveEditStudent = async () => {
     visitNotes,
     visitNoteOther
   };
+  const oldCls = prev ? (prev.classSection || '') : '';
+  const clsMoved = !!prev && data.classSection !== oldCls;
+  if (clsMoved && data.classSection && linkedClassIdsOf(prev).includes(data.classSection)) {
+    showToast('المخدوم موجود في الفصل ده أصلًا (نسخة مربوطة) — استخدم "✕ شيله من الفصل ده" بدل تغيير الفصل', 'error');
+    return;
+  }
   try {
-    await updateDoc(doc(db,'students',id), { ...data, updatedAt: serverTimestamp() }); bumpStudentsRev();
+    // نقل المخدوم لفصل تاني = "اتشال" من الفصل القديم: studentsDelRev بيخلّي أجهزة خدام الفصل القديم تعيد التحميل كامل بدل ما يفضل ظاهر عندهم
+    await updateDoc(doc(db,'students',id), { ...data, updatedAt: serverTimestamp() }); bumpStudentsRev(clsMoved);
+    if (clsMoved && prev.linkId) { // النسخ التانية: الفصل القديم في linkedClasses يتبدل بالجديد
+      const sibs = new Map(allStudents.filter(x => x.linkId === prev.linkId && x.id !== id).map(x => [x.id, { classSection: x.classSection || '', linkedClasses: x.linkedClasses || [] }]));
+      if (currentRole === 'admin') { // الأدمن ممكن يكون محمّل فصل واحد بس — نجيب كل النسخ من السيرفر
+        try { (await countedGetDocs(query(collection(db,'students'), where('linkId','==', prev.linkId)), 'students (النسخ المربوطة)')).docs.forEach(d => { if (d.id !== id) sibs.set(d.id, { classSection: d.data().classSection || '', linkedClasses: d.data().linkedClasses || [] }); }); } catch(e) { console.warn(e); }
+      }
+      for (const [sid, x] of sibs) {
+        const nl = [...new Set((x.linkedClasses || []).map(c => c === oldCls ? data.classSection : c))].filter(c => c && c !== x.classSection);
+        try {
+          await updateDoc(doc(db,'students',sid), { linkedClasses: nl, updatedAt: serverTimestamp() });
+          const loc = allStudents.find(y => y.id === sid); if (loc) loc.linkedClasses = nl;
+        } catch(e) { console.warn('linked classes sync skipped', sid, e && e.code); }
+      }
+    }
     const idx = allStudents.findIndex(s => s.id === id);
     if (idx !== -1) allStudents[idx] = { ...allStudents[idx], ...data };
     if (prev && prev.name && nidxKey(prev.name) !== nidxKey(name)) nidxDrop(id, prev.name);
