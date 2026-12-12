@@ -2749,7 +2749,7 @@ function classBadgeHTML(sec, forceLabel) {
   if (!sec) return `<span class="class-badge class-none">؟ لسه متقسمش</span>`;
   const p = classPalette(sec);
   const label = forceLabel === false ? '' : classLabel(sec);
-  return `<span class="class-badge" style="background:${p.bg};border:1px solid ${p.border};color:${p.text}">${classEmoji(sec)} ${label}</span>`;
+  return `<span class="class-badge" style="background:${p.bg};border:1px solid ${p.border};color:${p.text}">${classEmoji(sec)} ${eh(label)}</span>`;
 }
 // افاتار المخدوم: لو عنده صورة (s.photo) بيوريها، ولو لأ بيرجع لحرف الاسم زي ما كان بالظبط
 function studentAvatarHTML(s, cls) {
@@ -3020,7 +3020,7 @@ function renderSettingsPeopleList() {
   const viewerIsPrimary = isPrimaryAdmin(currentEmail);
   cont.innerHTML = list.map(s => {
     const assigned = normalizeAssignedClasses(s.assignedClass);
-    const nameEsc = (s.name||'').replace(/'/g,"\\'");
+    const nameEsc = ja(s.name || '');
     const sIsPrimary = isPrimaryAdmin(s.email);
     let adminBtn = '';
     if (s.role === 'admin') {
@@ -8793,7 +8793,7 @@ function renderSupPending() {
   sec.style.display = mine.length ? '' : 'none';
   const cnt = document.getElementById('sup-pending-count'); if (cnt) cnt.textContent = mine.length;
   const cont = document.getElementById('sup-pending-list'); if (!cont) return;
-  const q = n => String(n||'').replace(/'/g, "\\'");
+  const q = n => ja(n);
   cont.innerHTML = mine.map(s => `
     <div class="servant-item" style="flex-wrap:wrap">
       <div class="s-avatar">${eh((s.name||'؟').trim()[0]||'؟')}</div>
@@ -8802,8 +8802,8 @@ function renderSupPending() {
         <div class="s-sub" dir="ltr" style="text-align:right">${eh(s.email||'')}${s.phone ? ' · '+eh(s.phone) : ''}</div>
         ${s.address ? `<div class="s-sub">📍 ${eh(s.address)}</div>` : ''}
       </div>
-      <button class="export-btn" onclick="approveServant('${s.id}','${q(s.name)}','${servantRoleIds(s).join(',')}')">✓ قبول</button>
-      <button class="del-btn" onclick="rejectServant('${s.id}','${q(s.name)}','${servantRoleIds(s).join(',')}')">✕ رفض</button>
+      <button class="export-btn" onclick="approveServant('${s.id}','${q(s.name)}','${ja(servantRoleIds(s).join(','))}')">✓ قبول</button>
+      <button class="del-btn" onclick="rejectServant('${s.id}','${q(s.name)}','${ja(servantRoleIds(s).join(','))}')">✕ رفض</button>
     </div>`).join('');
 }
 // نافذة "طلبات انضمام" (زي STMina): دوس على كارت طلبات انضمام فتظهر الطلبات ببياناتها وأزرار قبول/رفض
@@ -8818,13 +8818,13 @@ function renderJoinModal() {
   const row = (label, val, ltr) => val ? `<div style="display:flex;gap:8px;font-size:13px;margin-top:4px"><span style="color:var(--text-dim);flex-shrink:0">${label}</span><span style="min-width:0;word-break:break-word"${ltr ? ' dir="ltr"' : ''}>${dEsc(val)}</span></div>` : '';
   cont.innerHTML = list.map(s => {
     const sent = s.createdAt && s.createdAt.toDate ? s.createdAt.toDate().toLocaleDateString('ar-EG') : '';
-    const nm = String(s.name || '').replace(/'/g, "\\'");
+    const nm = ja(s.name || '');
     return `<div style="background:var(--surface2);border:1px solid var(--warning);border-radius:var(--radius-sm);padding:12px;margin-bottom:10px">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><b style="font-size:15px">${dEsc(s.name || 'بدون اسم')}</b> ${s.assignedClass ? classBadgeHTML(s.assignedClass) : ''}</div>
       ${row('الإيميل', s.email, true)}${row('التليفون', s.phone, true)}${row('العنوان', s.address)}${row('تاريخ الميلاد', s.dob)}${row('تاريخ الطلب', sent)}
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button class="export-btn" style="flex:1" onclick="approveServant('${s.id}','${nm}','${servantRoleIds(s).join(',')}')">✓ قبول</button>
-        <button class="del-btn" style="flex:1" onclick="rejectServant('${s.id}','${nm}','${servantRoleIds(s).join(',')}')">✕ رفض</button>
+        <button class="export-btn" style="flex:1" onclick="approveServant('${s.id}','${nm}','${ja(servantRoleIds(s).join(','))}')">✓ قبول</button>
+        <button class="del-btn" style="flex:1" onclick="rejectServant('${s.id}','${nm}','${ja(servantRoleIds(s).join(','))}')">✕ رفض</button>
       </div>
     </div>`;
   }).join('');
@@ -8852,8 +8852,8 @@ function renderPendingList(list) {
         <div class="s-sub" dir="ltr" style="text-align:right">${eh(s.email||'')}${s.phone ? ' · '+eh(s.phone) : ''}</div>
         ${s.address ? `<div class="s-sub">📍 ${eh(s.address)}</div>` : ''}
       </div>
-      <button class="export-btn" onclick="approveServant('${s.id}','${ja(s.name||'')}','${servantRoleIds(s).join(',')}')">✓ قبول</button>
-      <button class="del-btn" onclick="rejectServant('${s.id}','${ja(s.name||'')}','${servantRoleIds(s).join(',')}')">✕ رفض</button>
+      <button class="export-btn" onclick="approveServant('${s.id}','${ja(s.name||'')}','${ja(servantRoleIds(s).join(','))}')">✓ قبول</button>
+      <button class="del-btn" onclick="rejectServant('${s.id}','${ja(s.name||'')}','${ja(servantRoleIds(s).join(','))}')">✕ رفض</button>
     </div>`).join('');
 }
 
@@ -9075,15 +9075,15 @@ window.openServantProfile = (id) => {
 function renderServantProfileActions(s) {
   const viewerIsPrimary = isPrimaryAdmin(currentEmail);
   const sIsPrimary = isPrimaryAdmin(s.email);
-  const nameEsc = (s.name||'').replace(/'/g,"\\'");
+  const nameEsc = ja(s.name || '');
   let html = '';
   if (s.role === 'admin') {
     if (sIsPrimary) html = `<span class="s-sub" style="white-space:nowrap">👑 الأدمن الأساسي</span>`;
     else if (viewerIsPrimary) html = `<button class="action-btn" onclick="demoteServant('${s.id}','${nameEsc}');closeServantProfile()">🔻 شيله من الأدمن</button>
-      <button class="del-btn" onclick="deleteServant('${s.id}','${nameEsc}','${servantRoleIds(s).join(',')}');closeServantProfile()">🗑 حذف</button>`;
+      <button class="del-btn" onclick="deleteServant('${s.id}','${nameEsc}','${ja(servantRoleIds(s).join(','))}');closeServantProfile()">🗑 حذف</button>`;
   } else {
     html = `<button class="action-btn" onclick="promoteServant('${s.id}','${nameEsc}');closeServantProfile()">👑 خليه أدمن</button>
-      <button class="del-btn" onclick="deleteServant('${s.id}','${nameEsc}','${servantRoleIds(s).join(',')}');closeServantProfile()">🗑 حذف</button>`;
+      <button class="del-btn" onclick="deleteServant('${s.id}','${nameEsc}','${ja(servantRoleIds(s).join(','))}');closeServantProfile()">🗑 حذف</button>`;
   }
   document.getElementById('sprof-actions').innerHTML = html;
 }
