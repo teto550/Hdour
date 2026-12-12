@@ -1,0 +1,27 @@
+# بيجرّب قواعد Firestore (firestore.rules) على الـ emulator مع كل push و pull request.
+# لو فيه سطر FAIL في الـ log، يبقى القواعد بتسمح بحاجة المفروض تتمنع (أو العكس) قبل ما تنشرها على Firebase.
+name: rules tests
+on:
+  push:
+    paths: ['firestore.rules', 'tests/**', '.github/workflows/rules-tests.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+        working-directory: tests
+      - run: npm test
+        working-directory: tests
