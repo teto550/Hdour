@@ -570,15 +570,16 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
 #theme-toggle-btn[aria-checked="true"] .theme-switch{background:var(--accent);border-color:var(--accent);}
 #theme-toggle-btn[aria-checked="true"] .theme-knob{transform:translateX(-20px);background:#fff;}
 /* ===== كروت الكريسماس (كارت لكل مخدوم فيه اسمه وفصله) ===== */
-.xmas-card{position:relative;width:100%;aspect-ratio:3/2;container-type:inline-size;overflow:hidden;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-.xmas-card>img{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.xmas-card{position:relative;width:100%;aspect-ratio:var(--card-ar,1.5);container-type:inline-size;overflow:hidden;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.xmas-card>img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;}
 .xmas-txt{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;color:#3a0363;font-family:'Cairo',sans-serif;font-weight:900;direction:rtl;}
 .xmas-txt>span{display:inline-block;max-width:none;white-space:nowrap;line-height:1.25;font-size:calc(var(--fs,1) * 5.6cqw);}
 .xmas-txt.wrap>span{white-space:normal;line-height:1.15;max-width:94%;}
 .xmas-name{left:27.6%;width:44.8%;top:48.8%;height:14.4%;}
 .xmas-cls{left:36.5%;width:30.6%;top:79.2%;height:10.4%;}
 .xmas-cls>span{font-size:calc(var(--fs,1) * 4.3cqw);}
-.xmas-page{max-width:560px;margin:0 auto 22px;display:flex;flex-direction:column;gap:10px;}
+.xmas-page{max-width:560px;margin:0 auto 22px;display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:10px;}
+.xmas-page-label{grid-column:1/-1;}
 .xmas-page-label{font-size:11px;font-weight:700;color:var(--text-dim);text-align:center;}
 .xmas-class-head{max-width:560px;margin:4px auto 12px;display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);}
 .xmas-class-head .t{flex:1;min-width:0;font-size:14px;font-weight:900;}
@@ -7964,13 +7965,16 @@ window.runExportExcel = async () => {
 // ===== كروت الكريسماس: كارت لكل مخدوم (الاسم + الفصل) على تصميم xmas-card.jpg، والطباعة من نفس الصفحة =====
 // نفس صلاحيات تصدير الإكسل: الأدمن كل الفصول، والخادم فصوله هو بس. فصل أولياء الأمور والخدام مش داخلين.
 const XMAS_IMG = 'xmas-card.jpg';
-// مقاسات الطباعة بالمليمتر (A4 والهامش 8 مم): عرض الكارت ونسبته 3:2
+// مقاسات الطباعة بالمليمتر: m = هامش الورقة، cw/ch = عرض/طول الكارت (من غير ch يبقى 3:2 زي التصميم)
+// الـ 6: مالية الورقة بالظبط (هامش 5 مم بس عشان الطابعات، والكروت لازقة في بعض) — الخلفية بتتمط لتحت
+// والاسم والفصل بيفضلوا في مكانهم في البراويز ومن غير مط
 const XMAS_LAYOUTS = {
-  1: { size:'A4 landscape', pw:281, ph:193, cols:1, cw:279, gap:0 },
-  2: { size:'A4 portrait',  pw:194, ph:280, cols:1, cw:192, gap:8 },
-  4: { size:'A4 landscape', pw:281, ph:193, cols:2, cw:137, gap:5 },
-  6: { size:'A4 portrait',  pw:194, ph:280, cols:2, cw:95,  gap:4 }
+  1: { size:'A4 landscape', m:8, pw:281, ph:193, cols:1, cw:279, gap:0 },
+  2: { size:'A4 portrait',  m:8, pw:194, ph:280, cols:1, cw:192, gap:8 },
+  4: { size:'A4 landscape', m:8, pw:281, ph:193, cols:2, cw:137, gap:5 },
+  6: { size:'A4 portrait',  m:5, pw:200, ph:286.5, cols:2, cw:100, ch:95.5, gap:0 }
 };
+const xmasCardH = L => L.ch || L.cw * 2 / 3;
 let xmasSelected = new Set();
 const xmasClassChoices = () => exportClassChoices().filter(c => c.id !== PARENTS_CLASS_ID && c.id !== SERVANTS_CLASS_ID);
 function xmasTargetStudents() {
@@ -8021,7 +8025,7 @@ function fitXmasText(box) {
   const fits = () => span.scrollWidth <= box.clientWidth * 0.94 + 1 && span.offsetHeight <= box.clientHeight * 1.02;
   box.classList.remove('wrap');
   let fs = 1; span.style.setProperty('--fs', fs);
-  while (!fits() && fs > 0.6) { fs = Math.round((fs - 0.04) * 100) / 100; span.style.setProperty('--fs', fs); }
+  while (!fits() && fs > 0.68) { fs = Math.round((fs - 0.04) * 100) / 100; span.style.setProperty('--fs', fs); }
   if (fits()) return;
   box.classList.add('wrap'); fs = 0.8; span.style.setProperty('--fs', fs);
   while (!fits() && fs > 0.3) { fs = Math.round((fs - 0.04) * 100) / 100; span.style.setProperty('--fs', fs); }
@@ -8030,13 +8034,14 @@ function xmasApplyLayout(per) {
   const L = XMAS_LAYOUTS[per] || XMAS_LAYOUTS[6];
   let st = document.getElementById('xmas-page-style');
   if (!st) { st = document.createElement('style'); st.id = 'xmas-page-style'; document.head.appendChild(st); }
-  st.textContent = `@media print{@page{size:${L.size};margin:8mm}}`;
+  st.textContent = `@media print{@page{size:${L.size};margin:${L.m}mm}}`;
   const sheets = document.getElementById('xmas-sheets');
   sheets.style.setProperty('--pg-w', L.pw + 'mm');
   sheets.style.setProperty('--pg-h', L.ph + 'mm');
   sheets.style.setProperty('--cols', L.cols);
   sheets.style.setProperty('--card-w', L.cw + 'mm');
   sheets.style.setProperty('--gap', L.gap + 'mm');
+  sheets.style.setProperty('--card-ar', L.cw / xmasCardH(L));
 }
 let xmasGroups = [], xmasPer = 6;
 window.openXmasCards = async () => {
@@ -8121,7 +8126,7 @@ function xmasDrawFit(ctx, text, cx, cy, boxW, boxH, basePx) {
   const maxW = boxW * 0.94;
   const setF = px => { ctx.font = `900 ${px}px Cairo, sans-serif`; };
   let fs = 1; setF(basePx);
-  while (ctx.measureText(text).width > maxW && fs > 0.6) { fs -= 0.02; setF(basePx * fs); }
+  while (ctx.measureText(text).width > maxW && fs > 0.68) { fs -= 0.02; setF(basePx * fs); }
   if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, cx, cy); return; }
   const words = text.split(' ');
   let best = [text, ''], bestD = Infinity;
@@ -8137,8 +8142,7 @@ function xmasDrawFit(ctx, text, cx, cy, boxW, boxH, basePx) {
 }
 // صورة شفافة فيها الاسم والفصل بس، مقاسها = الجزء من الكارت من 27% لـ 73% عرضًا ومن 48% لـ 90% طولاً
 const XMAS_OV = { x: 0.27, y: 0.48, w: 0.46, h: 0.42 };
-function xmasOverlayPNG(s, W) {
-  const H = W * 2 / 3;
+function xmasOverlayPNG(s, W, H) {
   const c = document.createElement('canvas');
   c.width = Math.round(W * XMAS_OV.w); c.height = Math.round(H * XMAS_OV.h);
   const ctx = c.getContext('2d');
@@ -8159,7 +8163,7 @@ async function buildXmasPdf(g, onProgress) {
   const pdf = new jsPDF({ orientation: land ? 'landscape' : 'portrait', unit: 'mm', format: 'a4', compress: true });
   pdf.setProperties({ title: xmasFileName(g).replace(/\.pdf$/, '') });
   const pageW = land ? 297 : 210, pageH = land ? 210 : 297;
-  const cw = L.cw, ch = cw * 2 / 3, cols = L.cols, rows = Math.ceil(xmasPer / cols);
+  const cw = L.cw, ch = xmasCardH(L), cols = L.cols, rows = Math.ceil(xmasPer / cols);
   const gridW = cols * cw + (cols - 1) * L.gap, gridH = rows * ch + (rows - 1) * L.gap;
   const x0 = (pageW - gridW) / 2, y0 = (pageH - gridH) / 2;
   const W = Math.min(1536, Math.round(cw / 25.4 * 300)); // دقة الطباعة ~300 نقطة في البوصة
@@ -8170,7 +8174,7 @@ async function buildXmasPdf(g, onProgress) {
     const x = x0 + (cols - 1 - col) * (cw + L.gap); // من اليمين للشمال زي المعاينة
     const y = y0 + row * (ch + L.gap);
     pdf.addImage(xmasBgBytes, 'JPEG', x, y, cw, ch, 'xmasbg', 'NONE');
-    pdf.addImage(xmasOverlayPNG(g.list[i], W), 'PNG', x + cw * XMAS_OV.x, y + ch * XMAS_OV.y, cw * XMAS_OV.w, ch * XMAS_OV.h, undefined, 'FAST');
+    pdf.addImage(xmasOverlayPNG(g.list[i], W, W * ch / cw), 'PNG', x + cw * XMAS_OV.x, y + ch * XMAS_OV.y, cw * XMAS_OV.w, ch * XMAS_OV.h, undefined, 'FAST');
     if (onProgress && i % 6 === 5) { onProgress(i + 1); await new Promise(r => setTimeout(r, 0)); }
   }
   return pdf.output('blob');
