@@ -78,18 +78,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ===== classes (الفصول) — بتتقرا في فورم التسجيل قبل تسجيل الدخول، والأدمن بس يعدّل =====
+    // ===== classes (الفصول) — بتتقرا لأي حد عامل حساب (فورم التسجيل بيحمّلها بعد خطوة الإيميل والباسورد)، والأدمن بس يعدّل =====
     match /classes/{classId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
     // ===== roles (الأدوار + قايمة الأسماء الجاهزة) =====
-    // القراءة مفتوحة عشان فورم التسجيل يعرض "اختار اسمك". الأدمن بس يكتب،
+    // القراءة لأي حد عامل حساب (فورم التسجيل بيعرض "اختار اسمك" بعد خطوة الإيميل والباسورد) — مش مفتوحة للنت كله. الأدمن بس يكتب،
     // وأي حساب سجّل فعلاً (عنده مستند خادم) يقدر بس يشيل اسمه من pendingNames: من غير إضافة، وبحد أقصى 5 أسماء في الطلب
     // (الاسم الواحد ممكن يتكرر بصيغ كتابة مختلفة) — عشان حساب pending مايمسحش قايمة الأسماء كلها.
     match /roles/{roleId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
         || (hasServantDoc()
@@ -134,17 +134,55 @@ service cloud.firestore {
       allow write: if isAdmin() || isSupervisor();
     }
 
-    // ===== messageTemplates =====
+    // ===== messageTemplates (رسائل واتساب المحفوظة) =====
+    // أي خادم معتمد يقرا ويضيف (لفصل من فصوله أو عامة) والرسالة بتتسجل باسمه (createdBy).
+    // المسح: صاحب الرسالة، أو مسؤول فصلها، أو الأدمن. الرسايل القديمة اللي من غير createdBy: الأدمن (أو مسؤول الفصل) بس.
     match /messageTemplates/{id} {
-      allow read, write: if isApproved();
+      allow read: if isApproved();
+      allow create: if isApproved()
+        && request.resource.data.keys().hasOnly(['name', 'text', 'classSection', 'timestamp', 'createdBy'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.text is string
+        && request.resource.data.get('classSection', '') is string
+        && (request.resource.data.get('classSection', '') == '' || classOk(request.resource.data.get('classSection', '')));
+      allow update: if isAdmin();
+      allow delete: if isAdmin()
+        || (isApproved() && resource.data.get('createdBy', '') == request.auth.uid)
+        || (isSupervisor() && classOk(resource.data.get('classSection', '')));
     }
 
     // ===== nameIndex (فهرس أسماء المخدومين لفحص التكرار بين الفصول) =====
-    // مستند لكل اسم بعد توحيد الكتابة. الخادم يفتح مستند اسم واحد بس (get) — مش مسموح يعرض القايمة كلها (list للأدمن بس).
+    // مستند لكل اسم بعد توحيد الكتابة: { ids: { studentId: {c, l, n} }, lastId }. الخادم يفتح مستند اسم واحد بس (get) — مش مسموح يعرض القايمة كلها (list للأدمن بس).
+    // الخادم بيكتب مخدوم واحد بس في المرة (lastId = id المخدوم ده)، ولازم المخدوم يكون في فصل من فصوله (قبل وبعد التعديل)،
+    // ولو بيضيف/بيعدّل: المخدوم لازم يكون موجود فعلًا. كده محدش يقدر يمسح أو يبوّظ أسماء فصول تانية. الأدمن بيظبط الفهرس كله.
+    function nidxEntryOk(e) {
+      return e is map && e.keys().hasOnly(['c', 'l', 'n']) && e.get('c', '') is string && classOk(e.get('c', ''));
+    }
+    function nidxStudentExists(sid) {
+      return exists(/databases/$(database)/documents/students/$(sid));
+    }
     match /nameIndex/{key} {
       allow get: if isApproved();
       allow list: if isAdmin();
-      allow create, update: if isApproved();
+      allow create: if isAdmin() || (isApproved()
+        && request.resource.data.keys().hasOnly(['ids', 'lastId'])
+        && request.resource.data.lastId is string
+        && request.resource.data.ids is map
+        && request.resource.data.ids.keys().hasOnly([request.resource.data.lastId])
+        && request.resource.data.lastId in request.resource.data.ids
+        && nidxEntryOk(request.resource.data.ids[request.resource.data.lastId])
+        && nidxStudentExists(request.resource.data.lastId));
+      allow update: if isAdmin() || (isApproved()
+        && request.resource.data.keys().hasOnly(['ids', 'lastId'])
+        && request.resource.data.lastId is string
+        && request.resource.data.ids is map
+        && request.resource.data.ids.diff(resource.data.get('ids', {})).affectedKeys().hasOnly([request.resource.data.lastId])
+        && (!(request.resource.data.lastId in resource.data.get('ids', {}))
+            || nidxEntryOk(resource.data.ids[request.resource.data.lastId]))
+        && (!(request.resource.data.lastId in request.resource.data.ids)
+            || (nidxEntryOk(request.resource.data.ids[request.resource.data.lastId])
+                && nidxStudentExists(request.resource.data.lastId))));
       allow delete: if isAdmin();
     }
 

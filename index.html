@@ -607,6 +607,16 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
       <div id="forgot-msg" style="font-size:13px;line-height:1.7;text-align:center;margin-top:10px;display:none"></div>
     </div>
     <div id="auth-register-form" style="display:none">
+      <!-- خطوة 1: الإيميل والباسورد (بيتعمل الحساب). خطوة 2 بعد تسجيل الدخول: الفصل والاسم والبيانات
+           (عشان قايمة الفصول والأسماء متتقراش من غير حساب) -->
+      <div id="reg-step1">
+      <label class="field-label">البريد الإلكتروني</label>
+      <input type="email" id="reg-email" class="field-input" placeholder="example@gmail.com" dir="ltr">
+      <label class="field-label">كلمة المرور</label>
+      <input type="password" id="reg-pass" class="field-input" placeholder="••••••••  (6 حروف على الأقل)" dir="ltr">
+      <button class="btn-primary" id="register-step1-btn" onclick="doRegisterStep1()">التالي</button>
+      </div>
+      <div id="reg-step2" style="display:none">
       <label class="field-label">الفصل</label>
       <select class="field-select" id="reg-class" onchange="onRegClassChange()">
         <option value="">جاري تحميل الفصول…</option>
@@ -615,10 +625,6 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
       <select class="field-select" id="reg-name-select">
         <option value="">— اختار فصلك الأول —</option>
       </select>
-      <label class="field-label">البريد الإلكتروني</label>
-      <input type="email" id="reg-email" class="field-input" placeholder="example@gmail.com" dir="ltr">
-      <label class="field-label">كلمة المرور</label>
-      <input type="password" id="reg-pass" class="field-input" placeholder="••••••••  (6 حروف على الأقل)" dir="ltr">
       <label class="field-label">رقم التليفون</label>
       <input type="tel" id="reg-phone" class="field-input" placeholder="رقم تليفونك" dir="ltr">
       <label class="field-label">تاريخ الميلاد</label>
@@ -626,6 +632,8 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
       <label class="field-label">العنوان</label>
       <input type="text" id="reg-address" class="field-input" placeholder="عنوانك">
       <button class="btn-primary" id="register-btn" onclick="doRegister()">تسجيل</button>
+      <button type="button" onclick="cancelRegistration()" style="display:block;width:100%;margin-top:10px;background:none;border:none;color:var(--text);font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;padding:8px">إلغاء التسجيل</button>
+      </div>
     </div>
     <div id="login-error" style="color:var(--danger);font-size:13px;text-align:center;margin-top:10px;display:none"></div>
   </div>
@@ -2749,7 +2757,7 @@ function classBadgeHTML(sec, forceLabel) {
   if (!sec) return `<span class="class-badge class-none">؟ لسه متقسمش</span>`;
   const p = classPalette(sec);
   const label = forceLabel === false ? '' : classLabel(sec);
-  return `<span class="class-badge" style="background:${p.bg};border:1px solid ${p.border};color:${p.text}">${classEmoji(sec)} ${eh(label)}</span>`;
+  return `<span class="class-badge" style="background:${p.bg};border:1px solid ${p.border};color:${p.text}">${eh(classEmoji(sec))} ${eh(label)}</span>`;
 }
 // افاتار المخدوم: لو عنده صورة (s.photo) بيوريها، ولو لأ بيرجع لحرف الاسم زي ما كان بالظبط
 function studentAvatarHTML(s, cls) {
@@ -2761,7 +2769,7 @@ function classChipsHTML(activeId, onClickFn, opts = {}) {
   let html = '';
   if (opts.includeAll) html += `<button class="filter-chip ${activeId==='all'?'active':''}" onclick="${onClickFn}('all',this)">كل الفصول</button>`;
   (opts.classes || allClasses).forEach(c => {
-    html += `<button class="filter-chip ${activeId===c.id?'active':''}" onclick="${onClickFn}('${c.id}',this)">${c.emoji||'📘'} ${c.name}</button>`;
+    html += `<button class="filter-chip ${activeId===c.id?'active':''}" onclick="${onClickFn}('${c.id}',this)">${eh(c.emoji||'📘')} ${eh(c.name)}</button>`;
   });
   if (opts.includeNone) html += `<button class="filter-chip ${activeId==='none'?'active':''}" onclick="${onClickFn}('none',this)">؟ لسه متقسمش</button>`;
   return html;
@@ -2769,12 +2777,12 @@ function classChipsHTML(activeId, onClickFn, opts = {}) {
 function classPickButtonsHTML(studentId, classes) {
   return (classes || allClasses).map(c => {
     const p = classPalette(c.id);
-    return `<button class="class-pick-btn" style="border-color:${p.border};color:${p.text}" onclick="event.stopPropagation();assignClassSection('${studentId}','${c.id}')">${c.emoji||'📘'} ${c.name}</button>`;
+    return `<button class="class-pick-btn" style="border-color:${p.border};color:${p.text}" onclick="event.stopPropagation();assignClassSection('${studentId}','${c.id}')">${eh(c.emoji||'📘')} ${eh(c.name)}</button>`;
   }).join('');
 }
 function classSelectOptionsHTML(includeEmpty, emptyLabel) {
   let html = includeEmpty ? `<option value="">${emptyLabel || '— لسه متقسمش —'}</option>` : '';
-  html += allClasses.map(c => `<option value="${c.id}">${c.emoji||'📘'} ${c.name}</option>`).join('');
+  html += allClasses.map(c => `<option value="${eh(c.id)}">${eh(c.emoji||'📘')} ${eh(c.name)}</option>`).join('');
   return html;
 }
 // بتجهّز الفصول الافتراضية بس أول مرة (لو المجموعة لسه فاضية) — بتتنادى من جوه أول snapshot
@@ -2849,7 +2857,7 @@ function renderGlobalClassTabs() {
   const bar = document.getElementById('global-class-tabs');
   if (!bar) return;
   bar.innerHTML = allClasses.map(c => {
-    return `<button class="class-tab" id="class-tab-${c.id}" onclick="switchClassTab('${c.id}',this)">${c.emoji||'📘'} ${c.name}</button>`;
+    return `<button class="class-tab" id="class-tab-${c.id}" onclick="switchClassTab('${c.id}',this)">${eh(c.emoji||'📘')} ${eh(c.name)}</button>`;
   }).join('') + (currentRole === 'admin' ? `<button class="class-tab" id="class-tab-all" onclick="toggleAdminAllClasses()">🌐 كل الفصول</button>` : '');
   applyClassRestrictionUI(); renderAdminAllChip();
 }
@@ -3036,7 +3044,7 @@ function renderSettingsPeopleList() {
         <div class="s-sub">${assigned.length ? formatAssignedClasses(s.assignedClass) : (s.role === 'admin' ? 'كل الفصول' : 'من غير فصل ⚠️ (مش هيشوف مخدومين)')}</div>
       </div>
       ${adminBtn}
-      ${servantRoleIds(s).map((rid, i, arr) => `<button class="action-btn" onclick="openServantRoleFromSettings('${rid}')">🗂 ${arr.length > 1 ? (allRoles.find(r => r.id === rid)?.name || 'دور ' + (i+1)) : 'دوره'}</button>`).join('')}
+      ${servantRoleIds(s).map((rid, i, arr) => `<button class="action-btn" onclick="openServantRoleFromSettings('${rid}')">🗂 ${arr.length > 1 ? eh(allRoles.find(r => r.id === rid)?.name || 'دور ' + (i+1)) : 'دوره'}</button>`).join('')}
     </div>`;
   }).join('');
 }
@@ -3373,11 +3381,69 @@ window.switchAuthTab = (which) => {
   document.getElementById('auth-login-form').style.display    = which === 'login'    ? 'block' : 'none';
   document.getElementById('auth-register-form').style.display = which === 'register' ? 'block' : 'none';
   document.getElementById('login-error').style.display = 'none';
-  if (which === 'register') loadRegisterClassOptions();
+  if (which === 'register') showRegStep(auth.currentUser && regAwaitingDetails ? 2 : 1);
 };
 
-// بيتحمّل قايمة الفصول والأدوار لفورم التسجيل — بيتنادى قبل ما الخادم الجديد يعمل حساب أصلاً،
-// فلو ده أول مرة يفتح فيها التاب ده، بيجيبهم من فايرستور مباشرة (لازم قاعدة فايرستور تسمح بقراءة مجموعتي 'classes' و'roles' حتى من غير تسجيل دخول)
+// التسجيل على خطوتين: (1) إيميل + باسورد → بيتعمل حساب Firebase Auth، (2) بعد تسجيل الدخول: الفصل والاسم والبيانات.
+// كده قايمة الفصول وأسماء pendingNames بتتقرا بس لحد عنده حساب (القواعد بتمنع القراءة من غير تسجيل دخول).
+let regAwaitingDetails = false; // true من بعد خطوة 1 لحد ما مستند الخادم يتكتب في خطوة 2
+function showRegStep(n) {
+  const s1 = document.getElementById('reg-step1'), s2 = document.getElementById('reg-step2');
+  if (!s1 || !s2) return;
+  s1.style.display = n === 2 ? 'none' : 'block';
+  s2.style.display = n === 2 ? 'block' : 'none';
+  if (n === 2) loadRegisterClassOptions();
+}
+window.doRegisterStep1 = async () => {
+  const btn = document.getElementById('register-step1-btn');
+  const err = document.getElementById('login-error');
+  const email = document.getElementById('reg-email').value.trim();
+  const pass  = document.getElementById('reg-pass').value;
+  err.style.display = 'none';
+  if (!email || !pass) { err.textContent = 'اكتب الإيميل وكلمة المرور'; err.style.display = 'block'; return; }
+  btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب…';
+  regAwaitingDetails = true;
+  explicitAuthAction = true;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    const isAdmin = ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(email.toLowerCase());
+    if (isAdmin) {
+      // القواعد بتمنع إنشاء حساب الأدمن الأساسي قبل تفعيل الإيميل: نبعت الرابط ونطلب منه يدخل بعد ما يفعّله
+      regAwaitingDetails = false;
+      if (!cred.user.emailVerified) await sendVerifyOnce(cred.user);
+      explicitAuthAction = false;
+      try { await signOut(auth); } catch (_) {}
+      err.textContent = 'اتبعتلك رابط تفعيل على إيميل الأدمن. افتح الرابط وبعدين سجّل دخول بنفس الإيميل والباسورد.';
+      err.style.display = 'block';
+      return;
+    }
+    showRegStep(2);
+  } catch(e) {
+    regAwaitingDetails = false;
+    explicitAuthAction = false;
+    console.error('خطأ التسجيل:', e.code, e.message, e);
+    let msg = 'حصل خطأ، حاول تاني (' + (e.code || e.message || 'unknown') + ')';
+    if (e.code === 'auth/email-already-in-use') {
+      switchAuthTab('login');
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-pass').focus();
+      msg = 'الإيميل ده كان مسجل قبل كده. لو كان حسابك اتحذف من الأدمن، ادخل هنا بنفس الباسورد اللي كنت حاطه — هيترجع طلبك لحالة "انتظار الموافقة" تلقائي.';
+    }
+    if (e.code === 'auth/weak-password')        msg = 'كلمة المرور لازم تكون 6 حروف على الأقل';
+    if (e.code === 'auth/invalid-email')        msg = 'الإيميل غير صحيح';
+    err.textContent = msg; err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'التالي';
+  }
+};
+// إلغاء بعد خطوة 1: بيمسح حساب Auth اللي لسه معمول (من غير مستند خادم) عشان يقدر يسجل تاني بنفس الإيميل
+window.cancelRegistration = async () => {
+  regAwaitingDetails = false;
+  explicitAuthAction = false;
+  const u = auth.currentUser;
+  if (u) { try { await u.delete(); } catch (_) { try { await signOut(auth); } catch (__) {} } }
+  showRegStep(1);
+};
 async function loadRegisterClassOptions() {
   const sel = document.getElementById('reg-class');
   if (!sel) return;
@@ -3409,7 +3475,7 @@ window.onRegClassChange = () => {
   const names = uniqueNames(rawNames); // نفس الاسم ممكن يبقى في أكتر من دور في الفصل (مسؤول + خادم) — بيظهر مرة واحدة بس
   names.sort((a,b) => a.localeCompare(b,'ar'));
   let html = names.length
-    ? `<option value="">— اختار اسمك —</option>` + names.map(n => `<option value="${n.replace(/"/g,'&quot;')}">${n}</option>`).join('')
+    ? `<option value="">— اختار اسمك —</option>` + names.map(n => `<option value="${eh(n)}">${eh(n)}</option>`).join('')
     : `<option value="">مفيش أسماء متاحة للفصل ده، كلم الأدمن</option>`;
   nameSel.innerHTML = html;
 };
@@ -3475,15 +3541,14 @@ window.doRegister = async () => {
   const err  = document.getElementById('login-error');
   const regClass = document.getElementById('reg-class').value;
   const name = document.getElementById('reg-name-select').value.trim();
-  const email = document.getElementById('reg-email').value.trim();
-  const pass  = document.getElementById('reg-pass').value;
+  const user = auth.currentUser;
   const phone = document.getElementById('reg-phone').value.trim().replace(/[<>]/g, '');
   const dob = document.getElementById('reg-dob').value;
   const address = document.getElementById('reg-address').value.trim().replace(/[<>]/g, '');
   err.style.display = 'none';
   if (!regClass)    { err.textContent = 'اختار فصلك الأول';       err.style.display = 'block'; return; }
   if (!name)        { err.textContent = 'اختار اسمك من القايمة';  err.style.display = 'block'; return; }
-  if (!email||!pass){ err.textContent = 'اكتب الإيميل وكلمة المرور'; err.style.display = 'block'; return; }
+  if (!user)        { regAwaitingDetails = false; showRegStep(1); err.textContent = 'اكتب الإيميل وكلمة المرور الأول'; err.style.display = 'block'; return; }
   if (!phone)       { err.textContent = 'اكتب رقم تليفونك';       err.style.display = 'block'; return; }
   if (!dob)         { err.textContent = 'اكتب تاريخ ميلادك';      err.style.display = 'block'; return; }
   // الاسم دايمًا مختار من القايمة الجاهزة، فبندوّر على الدور اللي هو منه عشان ناخد منه كل فصوله ونوعه بالظبط
@@ -3492,21 +3557,10 @@ window.doRegister = async () => {
   const matchedRoles = nameRoles.some(r => r.classes.includes(regClass)) ? nameRoles : [];
   const matchedPerms = matchedRoles.length ? derivePermsFromRoles(matchedRoles) : { role:'servant', assignedClass: regClass, supervisorClass: '' };
   btn.disabled = true; btn.textContent = 'جاري التسجيل…';
-  explicitAuthAction = true;
   try {
-    const cred    = await createUserWithEmailAndPassword(auth, email, pass);
-    const isAdmin = ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(email.toLowerCase());
-    if (isAdmin && !cred.user.emailVerified) {
-      // القواعد بتمنع إنشاء حساب الأدمن الأساسي قبل تفعيل الإيميل: نبعت الرابط ونطلب منه يدخل بعد ما يفعّله
-      await sendVerifyOnce(cred.user);
-      explicitAuthAction = false;
-      try { await signOut(auth); } catch (_) {}
-      err.textContent = 'اتبعتلك رابط تفعيل على إيميل الأدمن. افتح الرابط وبعدين سجّل دخول بنفس الإيميل والباسورد.';
-      err.style.display = 'block';
-      btn.disabled = false; btn.textContent = 'تسجيل';
-      return;
-    }
-    await setDoc(doc(db,'servants',cred.user.uid), {
+    const email   = user.email || '';
+    const isAdmin = false; // الأدمن الأساسي مش بيوصل لخطوة 2 (بيتطلب منه تفعيل الإيميل في خطوة 1)
+    await setDoc(doc(db,'servants',user.uid), {
       name, email, phone, dob, address,
       assignedClass: isAdmin ? '' : matchedPerms.assignedClass,
       supervisorClass: isAdmin ? '' : matchedPerms.supervisorClass,
@@ -3522,22 +3576,16 @@ window.doRegister = async () => {
     for (const mr of matchedRoles) {
       try { await updateDoc(doc(db,'roles',mr.id), { pendingNames: arrayRemove(...nameVariantsIn(mr, name)) }); } catch(e) { console.error('تعذّر مسح الاسم من القايمة فورًا:', e); }
     }
-    if (!isAdmin) { callPushWorker('/new-request'); sendAdminJoinEmail(cred.user.uid, name, email, classLabel(matchedPerms.assignedClass)); }
-    try { await sendEmailVerification(cred.user); } catch(_) {}
-    // onAuthStateChanged هيتكفل بعرض الشاشة المناسبة (انتظار أو دخول مباشر لو أدمن)
+    if (!isAdmin) { callPushWorker('/new-request'); sendAdminJoinEmail(user.uid, name, email, classLabel(matchedPerms.assignedClass)); }
+    try { await sendEmailVerification(user); } catch(_) {}
+    regAwaitingDetails = false;
+    explicitAuthAction = false;
+    showRegStep(1);
+    await handleSignedInUser(user); // يعرض شاشة الانتظار
   } catch(e) {
     console.error('خطأ التسجيل:', e.code, e.message, e);
-    let msg = 'حصل خطأ، حاول تاني (' + (e.code || e.message || 'unknown') + ')';
-    if (e.code === 'auth/email-already-in-use') {
-      switchAuthTab('login');
-      document.getElementById('login-email').value = email;
-      document.getElementById('login-pass').focus();
-      msg = 'الإيميل ده كان مسجل قبل كده. لو كان حسابك اتحذف من الأدمن، ادخل هنا بنفس الباسورد اللي كنت حاطه — هيترجع طلبك لحالة "انتظار الموافقة" تلقائي.';
-    }
-    if (e.code === 'auth/weak-password')        msg = 'كلمة المرور لازم تكون 6 حروف على الأقل';
-    if (e.code === 'auth/invalid-email')        msg = 'الإيميل غير صحيح';
-    explicitAuthAction = false;
-    err.textContent = msg; err.style.display = 'block';
+    err.textContent = 'حصل خطأ، حاول تاني (' + (e.code || e.message || 'unknown') + ')';
+    err.style.display = 'block';
   }
   btn.disabled = false; btn.textContent = 'تسجيل';
 };
@@ -3584,6 +3632,7 @@ onAuthStateChanged(auth, async user => {
     if (servantsUnsub) { servantsUnsub(); servantsUnsub = null; }
     stopClassesListener();
     classPicked = false;
+    regAwaitingDetails = false; showRegStep(1);
     localStorage.removeItem('hdour_stu_cache_v1'); localStorage.removeItem('hdour_stu_cache_v2'); studentsLoaded = false;
     showAuthScreen();
     const btn = document.getElementById('login-btn');
@@ -3668,6 +3717,9 @@ async function handleSignedInUser(user) {
           createdAt: serverTimestamp(), lastActive: serverTimestamp()
         });
         snap = await getDoc(ref);
+      } else if (regAwaitingDetails) {
+        // لسه في نص التسجيل (بعد خطوة الإيميل والباسورد): نسيبه على فورم التسجيل يكمّل الفصل والاسم
+        return;
       } else if (explicitAuthAction) {
         // غالبًا حساب اتحذف قبل كده وحاول يدخل تاني بنفسه — نرجّعه لطلب انضمام جديد بانتظار الموافقة
         await setDoc(ref, {
@@ -4103,17 +4155,18 @@ async function migrateClassField() {
 // ===== فهرس أسماء المخدومين (nameIndex) — عشان فحص تكرار الاسم يشتغل للخدام كمان =====
 // الخادم مش مسموحله يقرا مخدومين الفصول التانية، فبنحتفظ بمستند لكل اسم (بعد توحيد الكتابة: أحمد = احمد)
 // فيه: ids.{studentId} = { c: الفصل, l: linkId, n: الاسم }. الخادم يقدر يفتح مستند اسم واحد بس (get) — مش يعرض القايمة كلها.
+// كل كتابة من خادم بتغيّر مخدوم واحد بس وبتكتب lastId = id المخدوم ده (القواعد بتتأكد إنه في فصل من فصوله).
 // الأدمن بيظبط الفهرس كله أوتوماتيك من قايمة المخدومين الكاملة اللي عنده (بيكتب الفروقات بس).
 const NIDX_LS = 'hdour_nidx_v1';
 function nidxKey(n) { return 'n_' + (normalizeArabic(n).replace(/\//g, '∕').slice(0, 300) || '_'); }
 function nidxEntry(x) { return { c: x.classSection || '', l: x.linkId || '', n: x.name || '' }; }
 async function nidxPut(x) { // بعد إضافة/تعديل مخدوم
   if (!x || !x.id || !x.name || x.classSection === PARENTS_CLASS_ID) return;
-  try { await setDoc(doc(db, 'nameIndex', nidxKey(x.name)), { ids: { [x.id]: nidxEntry(x) } }, { merge: true }); } catch (e) { console.warn('nameIndex put:', e); }
+  try { await setDoc(doc(db, 'nameIndex', nidxKey(x.name)), { ids: { [x.id]: nidxEntry(x) }, lastId: x.id }, { merge: true }); } catch (e) { console.warn('nameIndex put:', e); }
 }
 async function nidxDrop(id, name) { // بعد حذف مخدوم أو تغيير اسمه (بنشيله من الاسم القديم)
   if (!id || !name) return;
-  try { await updateDoc(doc(db, 'nameIndex', nidxKey(name)), { ['ids.' + id]: deleteField() }); } catch (e) { /* المستند ممكن مايكونش موجود */ }
+  try { await updateDoc(doc(db, 'nameIndex', nidxKey(name)), { ['ids.' + id]: deleteField(), lastId: id }); } catch (e) { /* المستند ممكن مايكونش موجود */ }
 }
 // الأدمن: بيبني الفهرس من كل المخدومين ويكتب الاختلافات بس (أول مرة على جهاز جديد بيقرا الفهرس الحالي مرة واحدة)
 let nidxSyncBusy = false;
@@ -5238,7 +5291,7 @@ function renderWaTemplatesList() {
   }
   cont.innerHTML = `<div class="tpl-row">` + tpls.map(t => `
     <div class="tpl-chip" onclick="useWaTemplate('${t.id}')">
-      <span class="tpl-chip-name">${t.name}${t.classSection ? '' : ' <small style="opacity:.6">(عامة)</small>'}</span>
+      <span class="tpl-chip-name">${eh(t.name)}${t.classSection ? '' : ' <small style="opacity:.6">(عامة)</small>'}</span>
       <button type="button" class="tpl-chip-del" onclick="event.stopPropagation();deleteWaTemplate('${t.id}')">✕</button>
     </div>`).join('') + `</div>`;
 }
@@ -5249,8 +5302,8 @@ window.saveCurrentWaMessage = async () => {
   const name = prompt('اكتب اسم للرسالة دي (علشان تلاقيها بسرعة):');
   if (!name || !name.trim()) return;
   try {
-    const ref = await addDoc(collection(db,'messageTemplates'), { name: name.trim(), text, classSection: currentClassTab || '', timestamp: serverTimestamp() });
-    waTemplates.push({ id: ref.id, name: name.trim(), text, classSection: currentClassTab || '' });
+    const ref = await addDoc(collection(db,'messageTemplates'), { name: name.trim(), text, classSection: currentClassTab || '', timestamp: serverTimestamp(), createdBy: currentUid });
+    waTemplates.push({ id: ref.id, name: name.trim(), text, classSection: currentClassTab || '', createdBy: currentUid });
     waTemplates.sort((a,b) => a.name.localeCompare(b.name,'ar'));
     renderWaTemplatesList();
     showToast('اتحفظت الرسالة ✓', 'success');
@@ -5277,7 +5330,7 @@ window.deleteWaTemplate = async (id) => {
     renderWaTemplatesList();
     showToast('اتحذفت ✓', 'success');
   } catch(e) {
-    showToast('حصل خطأ أثناء الحذف', 'error');
+    showToast(e && e.code === 'permission-denied' ? 'الرسالة دي مش بتاعتك — اللي حفظها أو مسؤول الفصل أو الأدمن بس يقدروا يحذفوها' : 'حصل خطأ أثناء الحذف', 'error');
     console.error(e);
   }
 };
@@ -6508,7 +6561,7 @@ function renderFilterClassChips() {
   if (!show) return;
   const sel = activeFilterClasses();
   cont.innerHTML = `<button class="filter-chip ${sel.size?'':'active'}" onclick="toggleFilterClass('all')">الكل</button>`
-    + grp.map(c => `<button class="filter-chip ${sel.has(c.id)?'active':''}" onclick="toggleFilterClass('${c.id}')">${c.emoji||'📘'} ${c.name}</button>`).join('')
+    + grp.map(c => `<button class="filter-chip ${sel.has(c.id)?'active':''}" onclick="toggleFilterClass('${c.id}')">${eh(c.emoji||'📘')} ${eh(c.name)}</button>`).join('')
     + `<button class="filter-chip ${sel.has('none')?'active':''}" onclick="toggleFilterClass('none')">؟ لسه متقسمش</button>`;
   const names = [...sel].map(v => v === 'none' ? 'لسه متقسمش' : (classById(v)?.name || v));
   document.getElementById('fclass-value').textContent = names.length ? names.join(' + ') : 'الكل';
@@ -6741,7 +6794,7 @@ function renderFilterList() {
       const fm = d => { const q = d.split('-'); return q[2] + '/' + q[1]; };
       const rowsD = Object.keys(byC).filter(c => c !== SERVANTS_CLASS_ID).map(c => {
         const ss = so(c);
-        return `${classLabel(c)}: ${ss.length ? ss.slice(-n).map(d => fm(d) + ' (' + byC[c].filter(s => AD[d]?.[s.id]).length + '/' + byC[c].length + ')').join(' · ') : 'مفيش جلسات محمّلة'} — إجمالي الجلسات المحمّلة ${ss.length}`;
+        return `${eh(classLabel(c))}: ${ss.length ? ss.slice(-n).map(d => fm(d) + ' (' + byC[c].filter(s => AD[d]?.[s.id]).length + '/' + byC[c].length + ')').join(' · ') : 'مفيش جلسات محمّلة'} — إجمالي الجلسات المحمّلة ${ss.length}`;
       });
       dbg += `<div style="margin-top:12px;font-size:11px;opacity:.7;line-height:1.9">[تشخيص الحضور] الفلتر بيبص على آخر ${n} جلسة لكل فصل (الجلسة = يوم اتسجل فيه حضور لحد من الفصل، واليوم الحالي بيتحسب لو فيه حد اتسجل). الأرقام: كام حضر / كام مخدوم.<br>${rowsD.join('<br>')}</div>`;
     }
@@ -6762,7 +6815,7 @@ function renderFilterList() {
     return `<div class="student-item${multi?' multi-class':''}">
       ${studentAvatarHTML(s,'s-avatar')}
       <div class="s-info">
-        <div class="s-name">${isPar ? parEsc(s.name) : s.name}${multi?multiClassTagHTML(s):''}</div>
+        <div class="s-name">${isPar ? parEsc(s.name) : eh(s.name)}${multi?multiClassTagHTML(s):''}</div>
         ${(stkData && attendanceFilter !== 'all') || fMonthStats
           ? (dob ? `<div class="s-sub">🎂 ${dob}</div>` : '')
           : `<div class="s-sub">${dob ? '🎂 '+dob+' · ' : ''}حضر ${attCount} مرة</div>`}
@@ -7076,7 +7129,7 @@ window.openProfile = (id) => {
   if (s.school) fields.push({ icon:'🏫', key:'المدرسة', val: String(s.school).replace(/&/g,'&amp;').replace(/</g,'&lt;') });
   fields.push({ icon:'✝️', key:'أب الاعتراف', val: s.confessor ? String(s.confessor).replace(/&/g,'&amp;').replace(/</g,'&lt;') : 'لا يوجد', bad: bk.has('confessor') });
   fields.push({ icon:'📝', key:'ملحوظات الافتقاد', val: (s.visitNotes?.length)
-    ? s.visitNotes.map(n => NOTE_LABELS[n] ? `${noteLabelOf(s,n).emoji} ${noteEsc(noteLabelOf(s,n).text)}` : n).join('، ')
+    ? s.visitNotes.map(n => NOTE_LABELS[n] ? `${noteLabelOf(s,n).emoji} ${noteEsc(noteLabelOf(s,n).text)}` : noteEsc(n)).join('، ')
     : `${NOTE_LABELS.noReason.emoji} ${NOTE_LABELS.noReason.text}` });
   const PH_BAD = { 'تليفون الأب': 'father', 'تليفون الأم': 'mother', 'تليفون المخدوم': 'student' };
   studentPhoneEntries(s).forEach(e => fields.push({ icon:'📞', key: e.label, val: e.val, phone: true, idx: e.idx, bad: bk.has(PH_BAD[e.label]) }));
@@ -7128,11 +7181,11 @@ window.openProfile = (id) => {
         <div style="flex:1">
           <div class="prof-key">${f.key}</div>
           ${f.phone
-            ? `<a href="tel:${f.val}" style="font-size:14px;font-weight:600;color:var(--text);text-decoration:none">${f.val}</a>`
+            ? `<a href="tel:${eh(f.val)}" style="font-size:14px;font-weight:600;color:var(--text);text-decoration:none">${eh(f.val)}</a>`
             : f.link ? `<div class="prof-val" style="font-size:12px;color:var(--text-dim)">اضغط الزرار لفتح الخريطة</div>` : `<div class="prof-val">${f.val}</div>`}
         </div>
         ${f.link ? `<a href="${String(f.link).replace(/"/g,'%22')}" target="_blank" rel="noopener" style="background:rgba(52,152,219,0.12);border:1px solid rgba(52,152,219,0.3);border-radius:9px;color:#3498db;padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none">🗺️ افتح الخريطة</a>` : ''}
-        ${f.phone ? `<a href="tel:${f.val}" style="background:rgba(46,204,113,0.12);border:1px solid rgba(46,204,113,0.3);border-radius:9px;color:var(--success);padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none">📲 اتصل</a>
+        ${f.phone ? `<a href="tel:${eh(f.val)}" style="background:rgba(46,204,113,0.12);border:1px solid rgba(46,204,113,0.3);border-radius:9px;color:var(--success);padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none">📲 اتصل</a>
         ${s.waPhoneIndex === f.idx || (s.waPhoneIndex == null && f.idx === 0)
           ? `<span style="background:#25D366;border:1px solid #25D366;border-radius:9px;color:#fff;padding:7px 12px;font-size:12px;font-weight:700">✅ رقم الواتساب</span>`
           : `<button onclick="markWaPhone('${s.id}',${f.idx})" style="background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.3);border-radius:9px;color:#25D366;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif">📱 اجعله رقم الواتساب</button>`
@@ -7442,7 +7495,7 @@ function exportClassChipsHTML(target, set, choices) {
   if (!set.size) return `<span style="font-size:12px;color:var(--text-dim)">مفيش فصل متحدد — دوس "إضافة فصل"</span>`;
   const chip = (label, onclick) => `<span class="filter-chip active" style="display:inline-flex;align-items:center;gap:8px">${label}<span onclick="${onclick}" style="cursor:pointer;opacity:.85;font-size:11px">✕</span></span>`;
   if (set.size >= choices.length) return chip(`🏫 كل الفصول (${choices.length})`, `clearExportClasses('${target}')`);
-  return choices.filter(c => set.has(c.id)).map(c => chip(`${c.emoji||'📘'} ${c.name}`, `removeExportClass('${target}','${c.id}')`)).join('');
+  return choices.filter(c => set.has(c.id)).map(c => chip(`${eh(c.emoji||'📘')} ${eh(c.name)}`, `removeExportClass('${target}','${c.id}')`)).join('');
 }
 function renderExportClassPicker() {
   const choices = exportClassChoices();
@@ -7477,7 +7530,7 @@ function renderExportClassPick() {
   document.getElementById('ecp-list').innerHTML = choices.map(c => `
     <div class="servant-item" onclick="toggleExportClassPickItem('${c.id}')" style="cursor:pointer;padding:9px 12px">
       <input type="checkbox" ${set.has(c.id) ? 'checked' : ''} onclick="event.stopPropagation();toggleExportClassPickItem('${c.id}')" style="width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;margin-left:10px">
-      <div class="s-info"><div class="s-name" style="font-size:13px">${c.emoji||'📘'} ${c.name}</div></div>
+      <div class="s-info"><div class="s-name" style="font-size:13px">${eh(c.emoji||'📘')} ${eh(c.name)}</div></div>
     </div>`).join('');
 }
 window.toggleExportClassPickItem = (id) => {
@@ -8310,7 +8363,7 @@ function renderMonitorClassChips() {
   const cont = document.getElementById('monitor-class-chips');
   if (!cont) return;
   cont.innerHTML = `<button class="tab ${monitorClassFilter==='all'?'active':''}" onclick="setMonitorClass('all')">كل الفصول</button>` +
-    allClasses.map(c => `<button class="tab ${monitorClassFilter===c.id?'active':''}" onclick="setMonitorClass('${c.id}')">${c.name}</button>`).join('');
+    allClasses.map(c => `<button class="tab ${monitorClassFilter===c.id?'active':''}" onclick="setMonitorClass('${c.id}')">${eh(c.name)}</button>`).join('');
 }
 window.setMonitorClass = (id) => {
   monitorClassFilter = id;
@@ -9668,7 +9721,7 @@ function renderPeopleTab() {
   if (!chipsEl) return;
   chipsEl.innerHTML = PEOPLE_STATUS.map(([k, l]) => `<button type="button" class="filter-chip ${peopleStatusFilter === k ? 'active' : ''}" onclick="setPeopleStatus('${k}')">${l}</button>`).join('');
   document.getElementById('people-class-chips').innerHTML = allClasses.map(c =>
-    `<button type="button" class="filter-chip ${peopleClassFilter.includes(c.id) ? 'active' : ''}" onclick="togglePeopleClass('${c.id}')">${c.emoji || '📘'} ${c.name}</button>`).join('');
+    `<button type="button" class="filter-chip ${peopleClassFilter.includes(c.id) ? 'active' : ''}" onclick="togglePeopleClass('${c.id}')">${eh(c.emoji || '📘')} ${eh(c.name)}</button>`).join('');
   const all = buildPeople();
   const keys = new Set(all.map(p => p.key));
   peopleSel = new Set([...peopleSel].filter(k => keys.has(k)));
@@ -9781,7 +9834,7 @@ function renderAssignModal() {
   document.getElementById('assign-type-chips').innerHTML = ['classServant', 'classSupervisor'].map(ty =>
     `<button type="button" class="filter-chip ${assignType === ty ? 'active' : ''}" onclick="setAssignType('${ty}')">${ROLE_TYPE_LABELS[ty]}</button>`).join('');
   document.getElementById('assign-class-chips').innerHTML = allClasses.map(c =>
-    `<button type="button" class="filter-chip ${assignClasses.includes(c.id) ? 'active' : ''}" onclick="toggleAssignClass('${c.id}')">${c.emoji || '📘'} ${c.name}</button>`).join('')
+    `<button type="button" class="filter-chip ${assignClasses.includes(c.id) ? 'active' : ''}" onclick="toggleAssignClass('${c.id}')">${eh(c.emoji || '📘')} ${eh(c.name)}</button>`).join('')
     + (assignType === 'classSupervisor' ? `<button type="button" class="filter-chip ${assignClasses.includes(SERVANTS_CLASS_ID) ? 'active' : ''}" onclick="toggleAssignClass('${SERVANTS_CLASS_ID}')">👥 الخدام</button>` : '');
   document.getElementById('assign-apply-btn').textContent = assignMode === 'remove' ? '➖ شيل من الدور' : (assignMode === 'new' ? '➕ إضافة الاسم' : '➕ إضافة');
 }
@@ -10172,7 +10225,7 @@ function renderRoleClassChips() {
   if (!allClasses.length && editingRoleType !== 'classSupervisor') { cont.innerHTML = `<div class="empty-state" style="padding:10px">لسه مفيش فصول متضافة</div>`; return; }
   cont.innerHTML = allClasses.map(c => {
     const active = editingRoleClasses.includes(c.id);
-    return `<button type="button" class="filter-chip ${active ? 'active' : ''}" onclick="toggleRoleClass('${c.id}')">${c.emoji || '📘'} ${c.name}</button>`;
+    return `<button type="button" class="filter-chip ${active ? 'active' : ''}" onclick="toggleRoleClass('${c.id}')">${eh(c.emoji || '📘')} ${eh(c.name)}</button>`;
   }).join('') + (editingRoleType === 'classSupervisor'
     ? `<button type="button" class="filter-chip ${editingRoleClasses.includes(SERVANTS_CLASS_ID) ? 'active' : ''}" onclick="toggleRoleClass('${SERVANTS_CLASS_ID}')">👥 الخدام (الحضور + الخدام + الرسائل)</button>` : '');
 }
@@ -10454,11 +10507,11 @@ function renderEditAddClass(s) {
   if (!linked.length) note.textContent = '';
   else {
     const canRm = canDeleteStudent();
-    const row = cid => `<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="flex:1">${classLabel(cid)}${cid === s.classSection ? ' <span style="opacity:.6">(الفصل الحالي)</span>' : ''}</span>${canRm ? `<button type="button" onclick="removeStudentFromClass('${cid}')" style="background:rgba(231,76,60,.12);border:1px solid rgba(231,76,60,.35);border-radius:8px;color:var(--danger,#e74c3c);font-family:Cairo,sans-serif;font-size:12px;font-weight:700;padding:4px 10px;cursor:pointer">✕ شيله من الفصل ده</button>` : ''}</div>`;
+    const row = cid => `<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="flex:1">${eh(classLabel(cid))}${cid === s.classSection ? ' <span style="opacity:.6">(الفصل الحالي)</span>' : ''}</span>${canRm ? `<button type="button" onclick="removeStudentFromClass('${cid}')" style="background:rgba(231,76,60,.12);border:1px solid rgba(231,76,60,.35);border-radius:8px;color:var(--danger,#e74c3c);font-family:Cairo,sans-serif;font-size:12px;font-weight:700;padding:4px 10px;cursor:pointer">✕ شيله من الفصل ده</button>` : ''}</div>`;
     note.innerHTML = 'موجود في الفصول دي:' + [s.classSection, ...linked].filter(Boolean).map(row).join('');
   }
   const opts = allClasses.filter(c => c.id !== s.classSection && !linked.includes(c.id));
-  sel.innerHTML = `<option value="">— فصل تاني يتضاف —</option>` + opts.map(c => `<option value="${c.id}">${c.emoji||'📘'} ${c.name}</option>`).join('');
+  sel.innerHTML = `<option value="">— فصل تاني يتضاف —</option>` + opts.map(c => `<option value="${eh(c.id)}">${eh(c.emoji||'📘')} ${eh(c.name)}</option>`).join('');
 }
 window.addStudentSecondClass = async () => {
   const id = document.getElementById('edit-id').value;
