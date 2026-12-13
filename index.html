@@ -2063,7 +2063,8 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
         <option value="1">كارت واحد في الورقة (أكبر مقاس)</option>
         <option value="2">كارتين في الورقة</option>
         <option value="4">4 كروت في الورقة</option>
-        <option value="6" selected>6 كروت في الورقة</option>
+        <option value="6">6 كروت في الورقة (مالية الورقة، الرسمة متمطة)</option>
+        <option value="8" selected>8 كروت في الورقة (مالية الورقة)</option>
       </select>
       <div id="xmas-count" style="font-size:12px;color:var(--text-dim);margin:-4px 0 4px"></div>
       <button class="btn-primary" onclick="openXmasCards()" style="margin-top:10px">👀 معاينة وتحميل</button>
@@ -7972,7 +7973,9 @@ const XMAS_LAYOUTS = {
   1: { size:'A4 landscape', m:8, pw:281, ph:193, cols:1, cw:279, gap:0 },
   2: { size:'A4 portrait',  m:8, pw:194, ph:280, cols:1, cw:192, gap:8 },
   4: { size:'A4 landscape', m:8, pw:281, ph:193, cols:2, cw:137, gap:5 },
-  6: { size:'A4 portrait',  m:5, pw:200, ph:286.5, cols:2, cw:100, ch:95.5, gap:0 }
+  6: { size:'A4 portrait',  m:5, pw:200, ph:286.5, cols:2, cw:100, ch:95.5, gap:0 },
+  // الـ 8 (الافتراضي): عمودين × 4 صفوف مالية الورقة، والتصميم قريب من نسبته الأصلية (مط ~7% بس)
+  8: { size:'A4 portrait',  m:5, pw:200, ph:286.5, cols:2, cw:100, ch:71.6, gap:0 }
 };
 const xmasCardH = L => L.ch || L.cw * 2 / 3;
 let xmasSelected = new Set();
@@ -8031,7 +8034,7 @@ function fitXmasText(box) {
   while (!fits() && fs > 0.3) { fs = Math.round((fs - 0.04) * 100) / 100; span.style.setProperty('--fs', fs); }
 }
 function xmasApplyLayout(per) {
-  const L = XMAS_LAYOUTS[per] || XMAS_LAYOUTS[6];
+  const L = XMAS_LAYOUTS[per] || XMAS_LAYOUTS[8];
   let st = document.getElementById('xmas-page-style');
   if (!st) { st = document.createElement('style'); st.id = 'xmas-page-style'; document.head.appendChild(st); }
   st.textContent = `@media print{@page{size:${L.size};margin:${L.m}mm}}`;
@@ -8043,14 +8046,14 @@ function xmasApplyLayout(per) {
   sheets.style.setProperty('--gap', L.gap + 'mm');
   sheets.style.setProperty('--card-ar', L.cw / xmasCardH(L));
 }
-let xmasGroups = [], xmasPer = 6;
+let xmasGroups = [], xmasPer = 8;
 window.openXmasCards = async () => {
   try { await ensureAllClassesForAdmin(); await ensureStudents(); } catch (e) { console.error(e); showToast('تعذّر تحميل المخدومين', 'error'); return; }
   if (xmasClassChoices().length > 1 && !xmasSelected.size) { showToast('اختار فصل واحد على الأقل', 'error'); return; }
   const list = xmasTargetStudents();
   if (!list.length) { showToast('مفيش مخدومين في الفصول دي', 'info'); return; }
-  const per = Number(document.getElementById('xmas-per-page').value) || 6;
-  xmasPer = XMAS_LAYOUTS[per] ? per : 6;
+  const per = Number(document.getElementById('xmas-per-page').value) || 8;
+  xmasPer = XMAS_LAYOUTS[per] ? per : 8;
   closeXmasModal();
   xmasApplyLayout(xmasPer);
   // كل فصل لوحده (القايمة مترتبة بالفصل أصلاً): ورقه بتاعته وزرار PDF بتاعه
@@ -8158,7 +8161,7 @@ async function buildXmasPdf(g, onProgress) {
   const jsPDF = await loadXmasJsPdf();
   await xmasFontsReady();
   if (!xmasBgBytes) xmasBgBytes = new Uint8Array(await (await fetch(XMAS_IMG)).arrayBuffer());
-  const L = XMAS_LAYOUTS[xmasPer] || XMAS_LAYOUTS[6];
+  const L = XMAS_LAYOUTS[xmasPer] || XMAS_LAYOUTS[8];
   const land = L.size.includes('landscape');
   const pdf = new jsPDF({ orientation: land ? 'landscape' : 'portrait', unit: 'mm', format: 'a4', compress: true });
   pdf.setProperties({ title: xmasFileName(g).replace(/\.pdf$/, '') });
