@@ -28,6 +28,19 @@ service cloud.firestore {
         ? get(/databases/$(database)/documents/config/classGroups).data.get('babyKg', [])
         : [];
     }
+    // فصول مسؤول الفصل (supervisorClass، ولو مش موجود: كل فصوله زي الواجهة)، من غير الخانات الفاضية
+    function mySupClasses() {
+      return ('supervisorClass' in myDoc() ? myDoc().supervisorClass : myDoc().get('assignedClass', '')).split(',').removeAll(['']);
+    }
+    // مسؤول الفصل مسؤول عن الخادم ده لو فيه فصل مشترك بين فصول الخادم وفصول المسؤولية (زي canHandleRequest في الواجهة)
+    function supervises(d) {
+      return isSupervisor() && d.get('assignedClass', '').split(',').removeAll(['']).hasAny(mySupClasses());
+    }
+    function supervisesUid(sid) {
+      return sid is string && sid != ''
+        && exists(/databases/$(database)/documents/servants/$(sid))
+        && supervises(get(/databases/$(database)/documents/servants/$(sid)).data);
+    }
     function classOk(c) {
       return isAdmin() || (isApproved() && c is string && (
         (c != '' && c in myClasses())
@@ -57,16 +70,16 @@ service cloud.firestore {
 
       // التعديل: الأدمن أي حاجة.
       // صاحب الحساب: بياناته الشخصية + fcmTokens بس (مش الدور/الحالة/الفصول/الأدوار/العدّادات — عشان محدش يغيّر فصله بنفسه).
-      // مسؤول الفصل: يقبل طلب انضمام pending، ويزوّد عدّادات حضور الخدام.
+      // مسؤول الفصل: يقبل طلب انضمام pending، ويزوّد عدّادات حضور الخدام — لخدام فصوله بس.
       // الأدمن الأساسي يقدر يرجّع نفسه أدمن معتمد.
       allow update: if isAdmin()
         || (isSignedIn() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['name', 'phone', 'address', 'dob', 'lastActive', 'fcmTokens']))
-        || (isSupervisor()
+        || (supervises(resource.data)
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['sscCount', 'meetingCount', 'prepCount']))
-        || (isSupervisor()
+        || (supervises(resource.data)
             && resource.data.status == 'pending'
             && resource.data.get('role', 'servant') != 'admin'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
@@ -128,10 +141,11 @@ service cloud.firestore {
       allow delete: if classOk(resource.data.get('classSection', ''));
     }
 
-    // ===== servantAttendance (حضور الخدام) — الأدمن ومسؤول الفصل يسجّلوا =====
+    // ===== servantAttendance (حضور الخدام) — الأدمن، ومسؤول الفصل لخدام فصوله بس =====
     match /servantAttendance/{id} {
       allow read: if isApproved();
-      allow write: if isAdmin() || isSupervisor();
+      allow create, update: if isAdmin() || supervisesUid(request.resource.data.get('servantId', ''));
+      allow delete: if isAdmin() || supervisesUid(resource.data.get('servantId', ''));
     }
 
     // ===== messageTemplates (رسائل واتساب المحفوظة) =====
@@ -193,13 +207,21 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    function revStep(f) {
+      return request.resource.data.get(f, 0) is int
+        && request.resource.data.get(f, 0) >= resource.data.get(f, 0)
+        && request.resource.data.get(f, 0) <= resource.data.get(f, 0) + 1;
+    }
     // ===== config (عدّادات التحديث + مجموعة فصول بيبي/كي جي) =====
     match /config/{docId} {
       allow read: if isSignedIn();
       allow write: if isAdmin()
         || (isApproved() && docId == 'meta'
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['studentsRev', 'studentsDelRev', 'classFieldMig']));
+                 .hasOnly(['studentsRev', 'studentsDelRev', 'classFieldMig'])
+            // العدّادات بتزيد 1 بس (increment)، وclassFieldMig بيتحط true بس — عشان محدش يرجّعها أو يبوّظها
+            && revStep('studentsRev') && revStep('studentsDelRev')
+            && request.resource.data.get('classFieldMig', true) == true);
     }
 
     // ===== usage (وقت الاستخدام اليومي لكل مستخدم — للوحة التحكم) =====

@@ -73,7 +73,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 #splash-screen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,rgba(79,142,247,0.12),transparent 65%);}
 #splash-screen img{width:100px;height:100px;border-radius:20px;object-fit:cover;box-shadow:0 8px 32px rgba(0,0,0,0.4);animation:splash-pulse 1.4s ease-in-out infinite;}
 @keyframes splash-pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.75;transform:scale(.96);}}
-#auth-screen{display:none;min-height:100dvh;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,rgba(79,142,247,0.12),transparent 65%);}
+#auth-screen{display:none;min-height:100dvh;flex-direction:column;align-items:center;justify-content:center;padding:24px 24px calc(110px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,rgba(79,142,247,0.12),transparent 65%);}
 .auth-title{font-size:26px;font-weight:900;margin-bottom:6px;}
 .auth-sub{color:var(--text-dim);font-size:14px;margin-bottom:32px;}
 .auth-card{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;}
@@ -642,7 +642,7 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
       <label class="field-label">البريد الإلكتروني</label>
       <input type="email" id="reg-email" class="field-input" placeholder="example@gmail.com" dir="ltr">
       <label class="field-label">كلمة المرور</label>
-      <input type="password" id="reg-pass" class="field-input" placeholder="••••••••  (6 حروف على الأقل)" dir="ltr">
+      <input type="password" id="reg-pass" class="field-input" placeholder="••••••••  (8 حروف على الأقل)" dir="ltr">
       <button class="btn-primary" id="register-step1-btn" onclick="doRegisterStep1()">التالي</button>
       </div>
       <div id="reg-step2" style="display:none">
@@ -3476,6 +3476,7 @@ window.doRegisterStep1 = async () => {
   const pass  = document.getElementById('reg-pass').value;
   err.style.display = 'none';
   if (!email || !pass) { err.textContent = 'اكتب الإيميل وكلمة المرور'; err.style.display = 'block'; return; }
+  if (pass.length < 8) { err.textContent = 'كلمة المرور لازم تكون 8 حروف على الأقل'; err.style.display = 'block'; return; }
   btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب…';
   regAwaitingDetails = true;
   explicitAuthAction = true;
@@ -3504,7 +3505,7 @@ window.doRegisterStep1 = async () => {
       document.getElementById('login-pass').focus();
       msg = 'الإيميل ده كان مسجل قبل كده. لو كان حسابك اتحذف من الأدمن، ادخل هنا بنفس الباسورد اللي كنت حاطه — هيترجع طلبك لحالة "انتظار الموافقة" تلقائي.';
     }
-    if (e.code === 'auth/weak-password')        msg = 'كلمة المرور لازم تكون 6 حروف على الأقل';
+    if (e.code === 'auth/weak-password')        msg = 'كلمة المرور لازم تكون 8 حروف على الأقل';
     if (e.code === 'auth/invalid-email')        msg = 'الإيميل غير صحيح';
     err.textContent = msg; err.style.display = 'block';
   } finally {
@@ -3595,6 +3596,9 @@ window.doForgotPassword = async () => {
 window.doLogin = async () => {
   const btn = document.getElementById('login-btn');
   const err = document.getElementById('login-error');
+  if (!document.getElementById('login-email').value.trim() || !document.getElementById('login-pass').value) {
+    err.textContent = 'اكتب الإيميل وكلمة المرور'; err.style.display = 'block'; return;
+  }
   btn.disabled = true; btn.textContent = 'جاري الدخول…'; err.style.display = 'none';
   explicitAuthAction = true;
   try {
