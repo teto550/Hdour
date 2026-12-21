@@ -11797,50 +11797,51 @@ checkShowBanner();
   check(true);
 })();
 </script>
-<!-- ===== 🎄 شكل الكريسماس المؤقت (بيشتغل لوحده لحد آخر يوم 7 يناير بتوقيت القاهرة، وبعدها البرنامج يرجع لشكله العادي من غير ما حد يعمل حاجة) =====
-     كل حاجة هنا في البلوك ده بس: تلج، لمبات زينة، طاقية بابا نويل على اللوجو، بابا نويل بيطل من الركن، زحليقة بتعدي فوق،
-     تهنئة وعدّاد لعيد الميلاد في شاشة الدخول، نجوم لما تلمس الشاشة، وموسيقى كريسماس متولّدة بالكود (ألحان تقليدية ملكية عامة، من غير ملفات صوت).
-     زرار 🎵 بيشغّل/يوقف الموسيقى، وزرار ❄️ بيشغّل/يوقف التأثيرات، والاختيار بيتحفظ على الجهاز. -->
+<!-- ===== 🎄 شكل الكريسماس المؤقت: بيشتغل لوحده لحد آخر يوم 7 يناير بتوقيت القاهرة، وبعدها البرنامج يرجع لشكله الأصلي من غير ما حد يعمل حاجة =====
+     كل حاجة هنا في البلوك ده بس، ومفيش أي حاجة منه بتغطي أو بتمنع الضغط على الأزرار (كله pointer-events:none):
+     زينة ملونة بتنزل بشكل عشوائي (تلج ونجوم وكور وهدايا)، أشكال كريسماس بتظهر في أماكن عشوائية وتختفي، زحليقة بابا نويل بتعدي،
+     بابا نويل بيطل من ركن عشوائي، طاقية بتتهز على اللوجو، خط ألوان متحرك تحت الشريط اللي فوق،
+     ولما تدوس على أي زرار بتطلع أشكال كريسماس من مكانه (والزرار بيشتغل عادي).
+     موسيقى كريسماس متولّدة بالكود (ألحان تقليدية ملكية عامة، من غير ملفات صوت) بتبدأ مع أول لمسة.
+     التشغيل/الإيقاف: من ⚙️ «🎵 موسيقى الكريسماس» و«❄️ زينة الكريسماس»، وفي شاشة الدخول زرار 🎵 جنب زرار 🌓. الاختيار بيتحفظ على الجهاز. -->
 <style id="xm-style">
 #xm-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45;}
-html.xm-off #xm-snow,html.xm-off .xm-lights,html.xm-off #xm-sleigh,html.xm-off #xm-santa{display:none!important;}
-.xm-lights{position:absolute;left:0;right:0;bottom:-9px;height:16px;display:flex;justify-content:space-around;align-items:flex-start;pointer-events:none;z-index:2;overflow:hidden;}
-.xm-lights::before{content:"";position:absolute;left:0;right:0;top:2px;height:2px;background:repeating-linear-gradient(90deg,#2d5a3a 0 10px,#1f4029 10px 20px);opacity:.9;}
-.xm-lights i{position:relative;top:3px;width:7px;height:11px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 7px 2px var(--c);animation:xm-tw 1.6s ease-in-out infinite;animation-delay:var(--d);}
-.xm-lights i::before{content:"";position:absolute;top:-3px;left:1.5px;width:4px;height:4px;background:#2b2b2b;border-radius:1px;}
-@keyframes xm-tw{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.35;filter:brightness(.6)}}
-.auth-card.xm-has-lights{position:relative;}
-.auth-card .xm-lights{top:-8px;bottom:auto;}
+#xm-layer{position:fixed;inset:0;pointer-events:none;z-index:46;overflow:hidden;}
+#xm-layer *{pointer-events:none!important;}
+html.xm-off #xm-snow,html.xm-off #xm-layer,html.xm-off .xm-rib{display:none!important;}
+html.xm-off .xm-hat{animation:none!important;}
+.xm-rib{position:absolute;left:0;right:0;bottom:-1px;height:4px;pointer-events:none;z-index:2;background:linear-gradient(90deg,#ff4d6d,#ffd166,#06d6a0,#4cc9f0,#f72585,#ff9f1c,#ff4d6d);background-size:300% 100%;animation:xm-rib 6s linear infinite;border-radius:2px;}
+@keyframes xm-rib{to{background-position:300% 0}}
 .xm-hatwrap{position:relative;display:inline-block;line-height:0;}
-.xm-hat{position:absolute;pointer-events:none;z-index:3;transform:rotate(-18deg);}
+.xm-hat{position:absolute;pointer-events:none;z-index:3;transform-origin:20% 90%;animation:xm-swing 2.6s ease-in-out infinite;}
+@keyframes xm-swing{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(-8deg)}}
 #auth-screen .xm-hatwrap .xm-hat,#complete-screen .xm-hatwrap .xm-hat{width:64%;top:-30%;right:-14%;}
 .top-bar .xm-hatwrap .xm-hat{width:78%;top:-44%;right:-26%;}
-#xm-greet{margin:2px 0 16px;text-align:center;font-family:Cairo,sans-serif;}
-#xm-greet .g1{font-size:19px;font-weight:900;background:linear-gradient(90deg,#ff5a5f,#ffd166,#34d399,#ff5a5f);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:xm-shine 4s linear infinite;}
-#xm-greet .g2{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:800;color:var(--text);background:rgba(220,38,38,.14);border:1px solid rgba(220,38,38,.35);border-radius:999px;padding:4px 12px;}
-@keyframes xm-shine{to{background-position:-200% 0}}
-#xm-ctrl{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;gap:8px;}
-#xm-ctrl button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:radial-gradient(circle at 35% 30%,#ff6b6b,#c81e1e 70%);color:#fff;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(200,30,30,.45);display:flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent;}
-#xm-ctrl button.fx{width:36px;height:36px;font-size:16px;align-self:center;background:radial-gradient(circle at 35% 30%,#4ade80,#15803d 70%);box-shadow:0 4px 12px rgba(21,128,61,.4);}
-#xm-ctrl button[aria-pressed="false"]{filter:grayscale(1);opacity:.75;}
-#xm-ctrl button.mus[aria-pressed="true"]{animation:xm-pulse 1.8s ease-in-out infinite;}
-@keyframes xm-pulse{0%,100%{box-shadow:0 4px 14px rgba(200,30,30,.45)}50%{box-shadow:0 0 0 7px rgba(255,107,107,.18),0 4px 14px rgba(200,30,30,.45)}}
-#xm-hint{position:fixed;left:64px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:60;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:6px 10px;font:700 12px Cairo,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);opacity:0;transform:translateX(-6px);transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;}
-#xm-hint.on{opacity:1;transform:none;}
-#xm-santa{position:fixed;right:-6px;bottom:calc(-120px + env(safe-area-inset-bottom));width:92px;z-index:58;transition:bottom .7s cubic-bezier(.3,1.5,.5,1);cursor:pointer;-webkit-tap-highlight-color:transparent;}
-#xm-santa.up{bottom:calc(-14px + env(safe-area-inset-bottom));}
+#auth-screen{background:radial-gradient(ellipse at 15% 10%,rgba(255,77,109,.16),transparent 55%),radial-gradient(ellipse at 85% 20%,rgba(6,214,160,.14),transparent 55%),radial-gradient(ellipse at 50% 100%,rgba(255,209,102,.12),transparent 60%)!important;}
+.xm-fab{position:fixed;top:calc(12px + env(safe-area-inset-top));left:64px;z-index:50;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:radial-gradient(circle at 35% 30%,#ff6b8a,#d61f45 70%);color:#fff;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 14px rgba(214,31,69,.45);-webkit-tap-highlight-color:transparent;}
+.xm-fab[aria-pressed="false"]{filter:grayscale(1);opacity:.75;}
+.xm-item .theme-switch{margin-inline-start:10px;}
+.xm-item[aria-checked="true"] .theme-switch{background:#e63956;border-color:#e63956;}
+.xm-item[aria-checked="true"] .theme-knob{transform:translateX(-20px);background:#fff;}
+.xm-pop{position:absolute;font-size:var(--s,30px);line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25));animation:xm-pop 3.4s ease-out forwards;}
+@keyframes xm-pop{0%{transform:scale(0) rotate(-30deg);opacity:0}15%{transform:scale(1.25) rotate(10deg);opacity:1}25%{transform:scale(1) rotate(0)}75%{opacity:1}100%{transform:translateY(-70px) scale(.8) rotate(var(--r,20deg));opacity:0}}
+.xm-spark{position:absolute;line-height:1;animation:xm-sp var(--t,.9s) ease-out forwards;}
+@keyframes xm-sp{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.15) rotate(var(--r,160deg));opacity:0}}
+.xm-ring{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid var(--c,#ffd166);animation:xm-ring .6s ease-out forwards;}
+@keyframes xm-ring{to{transform:scale(4);opacity:0}}
+#xm-sleigh{position:absolute;left:0;width:180px;opacity:0;}
+#xm-sleigh.go{opacity:1;animation:xm-fly 8s linear forwards;}
+#xm-sleigh.rev svg{transform:scaleX(-1);}
+#xm-sleigh.rev.go{animation-name:xm-fly-r;}
+@keyframes xm-fly{0%{transform:translate(105vw,0)}25%{transform:translate(70vw,-18px)}50%{transform:translate(35vw,10px)}75%{transform:translate(5vw,-14px)}100%{transform:translate(-220px,6px)}}
+@keyframes xm-fly-r{0%{transform:translate(-220px,0)}25%{transform:translate(15vw,-18px)}50%{transform:translate(45vw,10px)}75%{transform:translate(75vw,-14px)}100%{transform:translate(105vw,6px)}}
+#xm-santa{position:absolute;bottom:-130px;width:84px;transition:bottom .8s cubic-bezier(.3,1.5,.5,1);}
+#xm-santa.up{bottom:calc(-16px + env(safe-area-inset-bottom));}
+#xm-santa.l{left:-4px;}#xm-santa.r{right:-4px;}
+#xm-santa.up svg{animation:xm-wob .6s ease-in-out 3 .8s;}
 #xm-santa svg{display:block;width:100%;height:auto;transform-origin:50% 100%;}
-#xm-santa.wave svg{animation:xm-wob .5s ease-in-out 3;}
-@keyframes xm-wob{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg)}70%{transform:rotate(7deg)}}
-#xm-santa .bub{position:absolute;bottom:100%;right:30px;margin-bottom:-4px;background:#fff;color:#b91c1c;font:900 13px Cairo,sans-serif;border-radius:14px;padding:6px 11px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3);opacity:0;transform:scale(.6);transform-origin:80% 100%;transition:opacity .25s,transform .25s;}
-#xm-santa.say .bub{opacity:1;transform:none;}
-#xm-sleigh{position:fixed;top:calc(150px + env(safe-area-inset-top));left:0;width:190px;z-index:46;pointer-events:none;transform:translateX(-220px);opacity:0;}
-#xm-sleigh.go{opacity:1;animation:xm-fly 9s linear forwards;}
-@keyframes xm-fly{0%{transform:translate(110vw,10px)}25%{transform:translate(70vw,-6px)}50%{transform:translate(35vw,12px)}75%{transform:translate(5vw,-4px)}100%{transform:translate(-230px,8px)}}
-.xm-spark{position:fixed;z-index:61;pointer-events:none;font-size:16px;line-height:1;animation:xm-sp .9s ease-out forwards;}
-@keyframes xm-sp{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(160deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){#xm-sleigh{display:none!important}.xm-lights i{animation:none!important}}
-@media print{#xm-snow,#xm-ctrl,#xm-hint,#xm-santa,#xm-sleigh,.xm-lights,.xm-hat,#xm-greet{display:none!important}}
+@keyframes xm-wob{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg)}70%{transform:rotate(8deg)}}
+@media print{#xm-snow,#xm-layer,.xm-fab,.xm-rib,.xm-hat,.xm-item{display:none!important}}
 </style>
 <script>
 (function () {
@@ -11855,7 +11856,6 @@ html.xm-off #xm-snow,html.xm-off .xm-lights,html.xm-off #xm-sleigh,html.xm-off #
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   var reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var fxOn = lsGet(LS.fx) !== 'off';
-  var musWanted = lsGet(LS.mus) !== 'off'; // الموسيقى شغالة افتراضيًا، بس بتبدأ بعد أول لمسة (المتصفح مش بيسمح قبلها)
   var root = document.documentElement;
   root.classList.toggle('xm-off', !fxOn);
 
@@ -11885,56 +11885,6 @@ html.xm-off #xm-snow,html.xm-off .xm-lights,html.xm-off #xm-sleigh,html.xm-off #
     '<path d="M142 22 C142 32 158 32 158 22 C154 27 146 27 142 22 Z" fill="#fff"/><rect x="138" y="26" width="24" height="10" rx="4" fill="#d62828"/>' +
     '<rect x="166" y="16" width="16" height="14" rx="2" fill="#22c55e"/><rect x="172" y="16" width="4" height="14" fill="#facc15"/>' +
     '</svg>';
-
-  /* ---------- تلج ---------- */
-  var cvs, ctx, flakes = [], W = 0, H = 0, dpr = 1, raf = 0, lastT = 0;
-  function sizeSnow() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight;
-    cvs.width = W * dpr; cvs.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = reduce ? 0 : Math.round(Math.min(70, Math.max(28, W * H / 9000)));
-    while (flakes.length < n) flakes.push(newFlake(true));
-    flakes.length = n;
-  }
-  function newFlake(any) {
-    return { x: Math.random() * W, y: any ? Math.random() * H : -8, r: 1 + Math.random() * 2.6, s: 18 + Math.random() * 38, w: Math.random() * 6.28, a: .45 + Math.random() * .5 };
-  }
-  function drawSnow(t) {
-    raf = requestAnimationFrame(drawSnow);
-    var dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
-    ctx.clearRect(0, 0, W, H);
-    var light = root.classList.contains('light');
-    for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i];
-      f.y += f.s * dt; f.w += dt * 1.3; f.x += Math.sin(f.w) * 12 * dt;
-      if (f.y > H + 6) { flakes[i] = newFlake(false); continue; }
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283);
-      ctx.fillStyle = light ? 'rgba(120,150,200,' + (f.a * .55) + ')' : 'rgba(255,255,255,' + f.a + ')';
-      ctx.fill();
-    }
-  }
-  function startSnow() { if (!raf && fxOn && !document.hidden && flakes.length) { lastT = performance.now(); raf = requestAnimationFrame(drawSnow); } }
-  function stopSnow() { if (raf) cancelAnimationFrame(raf); raf = 0; if (ctx) ctx.clearRect(0, 0, W, H); }
-
-  /* ---------- لمبات الزينة ---------- */
-  var COLS = ['#ff4d4d', '#ffd166', '#34d399', '#60a5fa', '#f472b6'];
-  function lights(n) {
-    var d = document.createElement('div'); d.className = 'xm-lights'; d.setAttribute('aria-hidden', 'true');
-    var h = ''; for (var i = 0; i < n; i++) h += '<i style="--c:' + COLS[i % COLS.length] + ';--d:' + (-(i * 0.37) % 1.6).toFixed(2) + 's"></i>';
-    d.innerHTML = h; return d;
-  }
-  function addHat(img) {
-    if (!img || img.parentNode.classList.contains('xm-hatwrap')) return;
-    var w = document.createElement('span'); w.className = 'xm-hatwrap';
-    img.parentNode.insertBefore(w, img); w.appendChild(img); w.insertAdjacentHTML('beforeend', HAT);
-  }
-
-  /* ---------- التهنئة والعدّاد ---------- */
-  function greetText() {
-    var ms = XM_DAY - Date.now();
-    if (ms <= 0) return '🎄 النهارده عيد الميلاد المجيد! كل سنة وانتم طيبين';
-    var days = Math.ceil(ms / 86400000);
-    return days === 1 ? '⏳ فاضل يوم واحد على عيد الميلاد' : (days === 2 ? '⏳ فاضل يومين على عيد الميلاد' : '⏳ فاضل ' + days + ' ' + (days <= 10 ? 'أيام' : 'يوم') + ' على عيد الميلاد');
-  }
 
   /* ---------- موسيقى (Web Audio، ألحان تقليدية ملكية عامة) ---------- */
   var N = { G3: 196, A3: 220, B3: 246.94, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61 };
@@ -12026,106 +11976,155 @@ html.xm-off #xm-snow,html.xm-off .xm-lights,html.xm-off #xm-sleigh,html.xm-off #
     });
   };
 
-  /* ---------- الأزرار ---------- */
-  var musBtn, fxBtn, hintEl;
-  function syncBtns() {
-    if (musBtn) { musBtn.setAttribute('aria-pressed', musWanted ? 'true' : 'false'); musBtn.textContent = musWanted ? '🎵' : '🔇'; musBtn.title = musWanted ? 'إيقاف موسيقى الكريسماس' : 'تشغيل موسيقى الكريسماس'; }
-    if (fxBtn) { fxBtn.setAttribute('aria-pressed', fxOn ? 'true' : 'false'); fxBtn.title = fxOn ? 'إيقاف تلج وزينة الكريسماس' : 'تشغيل تلج وزينة الكريسماس'; }
-  }
-  function hint(txt, ms) { if (!hintEl) return; hintEl.textContent = txt; hintEl.classList.add('on'); clearTimeout(hintEl._t); hintEl._t = setTimeout(function () { hintEl.classList.remove('on'); }, ms || 2600); }
 
-  /* ---------- بابا نويل والزحليقة والنجوم ---------- */
-  var santa, sleigh, santaT = 0;
-  var SAYS = ['هو هو هو! 🎅', 'عيد ميلاد مجيد 🎄', 'كل سنة وانتم طيبين ⭐', 'ربنا يفرّح قلبك 🎁'];
-  function santaPeek(say) {
-    if (!fxOn || !santa || document.hidden) return;
-    santa.classList.add('up');
-    if (say) { santa.querySelector('.bub').textContent = say; setTimeout(function () { santa.classList.add('say', 'wave'); }, 650); }
-    clearTimeout(santaT);
-    santaT = setTimeout(function () { santa.classList.remove('say', 'wave'); setTimeout(function () { santa.classList.remove('up'); }, 300); }, 4200);
+  /* ---------- الإعدادات ---------- */
+  var musWanted = lsGet(LS.mus) !== 'off'; // الموسيقى شغالة افتراضيًا، بس بتبدأ بعد أول لمسة (المتصفح مش بيسمح قبلها)
+  var musItem, fxItem, fabs = [];
+  function syncBtns() {
+    if (musItem) musItem.setAttribute('aria-checked', musWanted ? 'true' : 'false');
+    if (fxItem) fxItem.setAttribute('aria-checked', fxOn ? 'true' : 'false');
+    fabs.forEach(function (b) { b.setAttribute('aria-pressed', musWanted ? 'true' : 'false'); b.textContent = musWanted ? '🎵' : '🔇'; b.title = musWanted ? 'إيقاف موسيقى الكريسماس' : 'تشغيل موسيقى الكريسماس'; });
   }
+  function toggleMusic(e) {
+    if (e) e.stopPropagation();
+    musWanted = !musWanted; lsSet(LS.mus, musWanted ? 'on' : 'off');
+    if (musWanted) startMusic(); else stopMusic();
+    syncBtns();
+  }
+  function toggleFx(e) {
+    if (e) e.stopPropagation();
+    fxOn = !fxOn; lsSet(LS.fx, fxOn ? 'on' : 'off'); root.classList.toggle('xm-off', !fxOn);
+    if (fxOn) startSnow(); else stopSnow();
+    syncBtns();
+  }
+
+  /* ---------- زينة ملونة بتنزل (canvas) ---------- */
+  var COLS = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#f72585', '#ff9f1c', '#b388ff', '#ffffff'];
+  var cvs, ctx, items = [], W = 0, H = 0, dpr = 1, raf = 0, lastT = 0;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function pick(a) { return a[(Math.random() * a.length) | 0]; }
+  function newItem(any) {
+    var k = Math.random(), type = k < .38 ? 'flake' : k < .62 ? 'star' : k < .8 ? 'ball' : k < .9 ? 'gift' : 'dot';
+    return { x: rnd(0, W), y: any ? rnd(0, H) : -16, type: type, c: pick(COLS), c2: pick(COLS), sz: type === 'dot' ? rnd(1.5, 3.2) : rnd(5, 10),
+             vy: rnd(16, 42), ph: rnd(0, 6.28), sw: rnd(8, 22), rot: rnd(0, 6.28), vr: rnd(-1.2, 1.2), tw: rnd(0, 6.28), a: rnd(.7, 1) };
+  }
+  function sizeSnow() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight;
+    cvs.width = W * dpr; cvs.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = reduce ? 10 : Math.round(Math.min(60, Math.max(24, W * H / 10500)));
+    while (items.length < n) items.push(newItem(true));
+    items.length = n;
+  }
+  function star(r) { ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * .45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
+  function flake(r) { ctx.lineWidth = Math.max(1.2, r / 4.5); ctx.lineCap = 'round'; ctx.beginPath(); for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3, cx = Math.cos(a), sy = Math.sin(a); ctx.moveTo(0, 0); ctx.lineTo(cx * r, sy * r); var m = r * .55, b = r * .3; ctx.moveTo(cx * m, sy * m); ctx.lineTo(cx * m + Math.cos(a + .7) * b, sy * m + Math.sin(a + .7) * b); ctx.moveTo(cx * m, sy * m); ctx.lineTo(cx * m + Math.cos(a - .7) * b, sy * m + Math.sin(a - .7) * b); } ctx.stroke(); }
+  function ball(it) { var r = it.sz * .8; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(-r * .35, -r * .35, r * .3, 0, 6.283); ctx.fill(); ctx.fillStyle = '#d9a400'; ctx.fillRect(-r * .3, -r - 2.5, r * .6, 3); }
+  function gift(it) { var s = it.sz * 1.4; ctx.fillRect(-s / 2, -s / 2, s, s); ctx.fillStyle = it.c2 === it.c ? '#ffffff' : it.c2; ctx.fillRect(-s * .1, -s / 2, s * .2, s); ctx.fillRect(-s / 2, -s * .1, s, s * .2); }
+  function drawSnow(t) {
+    raf = requestAnimationFrame(drawSnow);
+    var dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      it.y += it.vy * dt; it.ph += dt * 1.2; it.rot += it.vr * dt; it.tw += dt * 3;
+      var x = it.x + Math.sin(it.ph) * it.sw;
+      if (it.y > H + 20) { items[i] = newItem(false); continue; }
+      ctx.save(); ctx.translate(x, it.y); ctx.rotate(it.rot);
+      ctx.globalAlpha = it.a * (it.type === 'star' || it.type === 'dot' ? (.65 + .35 * Math.sin(it.tw)) : 1);
+      ctx.fillStyle = it.c; ctx.strokeStyle = it.c;
+      if (it.type === 'flake') flake(it.sz); else if (it.type === 'star') star(it.sz); else if (it.type === 'ball') ball(it); else if (it.type === 'gift') gift(it); else { ctx.beginPath(); ctx.arc(0, 0, it.sz, 0, 6.283); ctx.fill(); }
+      ctx.restore();
+    }
+  }
+  function startSnow() { if (!raf && fxOn && !document.hidden) { lastT = performance.now(); raf = requestAnimationFrame(drawSnow); } }
+  function stopSnow() { if (raf) cancelAnimationFrame(raf); raf = 0; if (ctx) ctx.clearRect(0, 0, W, H); }
+
+  /* ---------- أشكال بتظهر في أماكن عشوائية ---------- */
+  var layer, EMO = ['🎄', '🎁', '⭐', '🔔', '🦌', '☃️', '🍬', '🧦', '🎀', '❄️', '🌟', '🍪', '🕯️', '🎅'];
+  function popRandom() {
+    if (!fxOn || document.hidden || !layer || layer.childElementCount > 40) return;
+    var s = document.createElement('span'); s.className = 'xm-pop'; s.textContent = pick(EMO);
+    s.style.left = rnd(6, 84) + '%'; s.style.top = rnd(12, 82) + '%';
+    s.style.setProperty('--s', Math.round(rnd(26, 42)) + 'px'); s.style.setProperty('--r', Math.round(rnd(-40, 40)) + 'deg');
+    layer.appendChild(s); setTimeout(function () { s.remove(); }, 3500);
+  }
+  function burst(x, y, n, big) {
+    if (!fxOn || !layer || layer.childElementCount > 60) return;
+    var ring = document.createElement('span'); ring.className = 'xm-ring'; ring.style.left = x + 'px'; ring.style.top = y + 'px'; ring.style.setProperty('--c', pick(COLS));
+    layer.appendChild(ring); setTimeout(function () { ring.remove(); }, 650);
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement('span'); s.className = 'xm-spark';
+      s.textContent = big ? pick(EMO) : pick(['✨', '⭐', '❄️', '✦']);
+      s.style.fontSize = (big ? rnd(18, 28) : rnd(12, 18)) + 'px';
+      if (!big) s.style.color = pick(COLS);
+      var a = (i / n) * 6.283 + rnd(-.3, .3), r = big ? rnd(50, 95) : rnd(28, 50);
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      s.style.setProperty('--dx', Math.cos(a) * r + 'px'); s.style.setProperty('--dy', Math.sin(a) * r + 'px');
+      s.style.setProperty('--r', Math.round(rnd(-200, 200)) + 'deg'); s.style.setProperty('--t', (big ? rnd(.9, 1.3) : .8) + 's');
+      layer.appendChild(s); setTimeout(function (el) { return function () { el.remove(); }; }(s), 1400);
+    }
+  }
+
+  /* ---------- الزحليقة وبابا نويل (ماحدش يقدر يدوس عليهم، والضغط بيعدّي للي تحتهم) ---------- */
+  var sleigh, santa, santaT = 0;
   function flySleigh() {
     if (!fxOn || reduce || !sleigh || document.hidden) return;
-    sleigh.classList.remove('go'); void sleigh.offsetWidth; sleigh.classList.add('go');
+    sleigh.style.top = Math.round(rnd(.14, .6) * window.innerHeight) + 'px';
+    sleigh.classList.remove('go'); sleigh.classList.toggle('rev', Math.random() < .5); void sleigh.offsetWidth; sleigh.classList.add('go');
   }
-  var sparkN = 0;
-  function sparkle(x, y, n) {
-    if (!fxOn || reduce || sparkN > 24) return;
-    var em = ['✨', '⭐', '❄️', '🎄', '🎁', '❤️'];
-    for (var i = 0; i < n; i++) {
-      var s = document.createElement('span'); s.className = 'xm-spark'; s.textContent = em[(Math.random() * em.length) | 0];
-      var a = Math.random() * 6.283, r = 34 + Math.random() * 40;
-      s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.setProperty('--dx', Math.cos(a) * r + 'px'); s.style.setProperty('--dy', Math.sin(a) * r + 'px');
-      document.body.appendChild(s); sparkN++;
-      setTimeout(function (el) { return function () { el.remove(); sparkN--; }; }(s), 950);
-    }
+  function santaPeek() {
+    if (!fxOn || !santa || document.hidden) return;
+    var left = Math.random() < .5; santa.classList.toggle('l', left); santa.classList.toggle('r', !left);
+    santa.classList.add('up'); clearTimeout(santaT);
+    santaT = setTimeout(function () { santa.classList.remove('up'); }, 3800);
   }
 
+  function addHat(img) {
+    if (!img || !img.parentNode || img.parentNode.classList.contains('xm-hatwrap')) return;
+    var w = document.createElement('span'); w.className = 'xm-hatwrap';
+    img.parentNode.insertBefore(w, img); w.appendChild(img); w.insertAdjacentHTML('beforeend', HAT);
+  }
+  function switchItem(label, fn) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'settings-dropdown-item xm-item'; b.setAttribute('role', 'switch');
+    b.innerHTML = '<span>' + label + '</span><span class="theme-switch"><span class="theme-knob"></span></span>';
+    b.addEventListener('click', fn); return b;
+  }
   function decorate() {
     var bar = document.querySelector('#app-screen .top-bar');
-    if (bar && !bar.querySelector('.xm-lights')) { bar.style.position = bar.style.position || ''; bar.appendChild(lights(22)); addHat(bar.querySelector('.top-bar-title img')); }
-    var card = document.querySelector('#auth-screen .auth-card');
-    if (card && !card.querySelector('.xm-lights')) { card.classList.add('xm-has-lights'); card.appendChild(lights(14)); }
+    if (bar && !bar.querySelector('.xm-rib')) { var r = document.createElement('div'); r.className = 'xm-rib'; r.setAttribute('aria-hidden', 'true'); bar.appendChild(r); addHat(bar.querySelector('.top-bar-title img')); }
     addHat(document.querySelector('#auth-screen > img'));
     addHat(document.querySelector('#complete-screen > img'));
-    var sub = document.querySelector('#auth-screen .auth-sub');
-    if (sub && !document.getElementById('xm-greet')) {
-      var g = document.createElement('div'); g.id = 'xm-greet';
-      g.innerHTML = '<div class="g1">🎄 عيد ميلاد مجيد 🎄</div><div class="g2"></div>';
-      sub.parentNode.insertBefore(g, sub.nextSibling);
+    var dd = document.getElementById('settings-dropdown');
+    if (dd && !musItem) {
+      musItem = switchItem('🎵 موسيقى الكريسماس', toggleMusic); fxItem = switchItem('❄️ زينة الكريسماس', toggleFx);
+      var first = dd.querySelector('.settings-dropdown-item');
+      dd.insertBefore(fxItem, first ? first.nextSibling : null); dd.insertBefore(musItem, fxItem);
     }
-    var g2 = document.querySelector('#xm-greet .g2'); if (g2) g2.textContent = greetText();
+    ['auth-screen', 'pending-screen', 'complete-screen'].forEach(function (id) {
+      var sc = document.getElementById(id);
+      if (sc && !sc.querySelector('.xm-fab')) { var f = document.createElement('button'); f.type = 'button'; f.className = 'xm-fab'; f.setAttribute('aria-label', 'موسيقى الكريسماس'); f.addEventListener('click', toggleMusic); sc.appendChild(f); fabs.push(f); }
+    });
+    syncBtns();
   }
 
   function init() {
     if (Date.now() >= XM_END) return;
     cvs = document.createElement('canvas'); cvs.id = 'xm-snow'; cvs.setAttribute('aria-hidden', 'true'); document.body.appendChild(cvs);
     ctx = cvs.getContext('2d'); sizeSnow();
-    window.addEventListener('resize', function () { sizeSnow(); });
-
-    var ctl = document.createElement('div'); ctl.id = 'xm-ctrl';
-    ctl.innerHTML = '<button type="button" class="mus" aria-label="موسيقى الكريسماس"></button><button type="button" class="fx" aria-label="تلج وزينة الكريسماس">❄️</button>';
-    document.body.appendChild(ctl);
-    musBtn = ctl.querySelector('.mus'); fxBtn = ctl.querySelector('.fx');
-    hintEl = document.createElement('div'); hintEl.id = 'xm-hint'; document.body.appendChild(hintEl);
-    musBtn.addEventListener('click', function (e) {
-      e.stopPropagation(); musWanted = !musWanted; lsSet(LS.mus, musWanted ? 'on' : 'off');
-      if (musWanted) { startMusic(); hint('🎶 موسيقى الكريسماس اشتغلت'); } else { stopMusic(); hint('🔇 الموسيقى وقفت'); }
-    });
-    fxBtn.addEventListener('click', function (e) {
-      e.stopPropagation(); fxOn = !fxOn; lsSet(LS.fx, fxOn ? 'on' : 'off'); root.classList.toggle('xm-off', !fxOn);
-      if (fxOn) { startSnow(); hint('❄️ التلج والزينة رجعوا'); } else { stopSnow(); hint('التلج والزينة وقفوا'); }
-      syncBtns();
-    });
-    syncBtns();
-    // لو شريط "نزّل التطبيق" أو "فيه تحديث" ظاهر تحت، الأزرار تطلع فوقه
-    setInterval(function () {
-      var off = 0;
-      ['install-banner', 'update-banner'].forEach(function (id) {
-        var el = document.getElementById(id); if (!el || getComputedStyle(el).display === 'none') return;
-        var r = el.getBoundingClientRect(); if (r.height > 0 && r.top < window.innerHeight) off = Math.max(off, window.innerHeight - r.top);
-      });
-      ctl.style.bottom = off ? (off + 10) + 'px' : '';
-      hintEl.style.bottom = off ? (off + 18) + 'px' : '';
-    }, 1500);
-
-    santa = document.createElement('div'); santa.id = 'xm-santa'; santa.setAttribute('role', 'button'); santa.setAttribute('aria-label', 'بابا نويل');
-    santa.innerHTML = '<div class="bub"></div>' + SANTA; document.body.appendChild(santa);
-    santa.addEventListener('click', function (e) {
-      e.stopPropagation(); var r = santa.getBoundingClientRect();
-      sparkle(r.left + r.width / 2, r.top + 20, 10); santaPeek(SAYS[(Math.random() * SAYS.length) | 0]);
-    });
-    sleigh = document.createElement('div'); sleigh.id = 'xm-sleigh'; sleigh.innerHTML = SLEIGH; document.body.appendChild(sleigh);
-
-    decorate(); setInterval(decorate, 60000);
+    window.addEventListener('resize', sizeSnow);
+    layer = document.createElement('div'); layer.id = 'xm-layer'; layer.setAttribute('aria-hidden', 'true'); document.body.appendChild(layer);
+    sleigh = document.createElement('div'); sleigh.id = 'xm-sleigh'; sleigh.innerHTML = SLEIGH; layer.appendChild(sleigh);
+    santa = document.createElement('div'); santa.id = 'xm-santa'; santa.innerHTML = SANTA; layer.appendChild(santa);
+    decorate();
     startSnow();
 
-    // أول لمسة في أي حتة: الموسيقى تبدأ (لو مش مقفولة) + نجوم صغيرة مكان اللمسة
+    // أول لمسة: الموسيقى تبدأ (لو مش مقفولة). وأي ضغطة على زرار بتطلّع أشكال كريسماس من مكانها، من غير ما توقف الزرار.
     var first = true;
     document.addEventListener('pointerdown', function (e) {
-      if (first) { first = false; if (musWanted) startMusic(); if (!lsGet(LS.hint)) { lsSet(LS.hint, '1'); setTimeout(function () { hint('🎵 الزرار ده بيوقف الموسيقى', 3600); }, 600); } }
-      if (e.target && e.target.closest && (e.target.closest('#xm-ctrl') || e.target.closest('input,textarea,select'))) return;
-      sparkle(e.clientX, e.clientY, 5);
+      if (first) { first = false; if (musWanted) startMusic(); }
+      var t = e.target && e.target.closest ? e.target : null;
+      if (t && t.closest('input,textarea,select,.xm-fab,.xm-item')) return;
+      var btn = t && t.closest('button,a,[role="button"],[onclick],.admin-card,.tab,.class-tab,label');
+      burst(e.clientX, e.clientY, btn ? 9 : 5, !!btn);
     }, { passive: true, capture: true });
 
     document.addEventListener('visibilitychange', function () {
@@ -12133,13 +12132,21 @@ html.xm-off #xm-snow,html.xm-off .xm-lights,html.xm-off #xm-sleigh,html.xm-off #
       else { startSnow(); if (musOn && actx) { actx.resume(); schedT = Math.max(schedT, actx.currentTime + .1); pump(); } }
     });
 
-    setTimeout(function () { santaPeek(SAYS[0]); }, 2500);
-    setInterval(function () { santaPeek(Math.random() < .5 ? SAYS[(Math.random() * SAYS.length) | 0] : ''); }, 40000);
-    setTimeout(flySleigh, 5000);
-    setInterval(flySleigh, 45000);
-    // لو الوقت عدّى وإحنا فاتحين البرنامج: نشيل كل حاجة
-    setInterval(function () { if (Date.now() >= XM_END) { stopMusic(); stopSnow(); ['xm-snow', 'xm-ctrl', 'xm-hint', 'xm-santa', 'xm-sleigh', 'xm-greet', 'xm-style'].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); }); document.querySelectorAll('.xm-lights,.xm-hat').forEach(function (el) { el.remove(); }); } }, 60000);
-    window.__xmas = { peek: santaPeek, fly: flySleigh, sparkle: sparkle, start: startMusic };
+    (function loopPop() { popRandom(); setTimeout(loopPop, rnd(2500, 5500)); })();
+    (function loopSleigh() { setTimeout(function () { flySleigh(); loopSleigh(); }, rnd(25000, 45000)); })();
+    (function loopSanta() { setTimeout(function () { santaPeek(); loopSanta(); }, rnd(20000, 40000)); })();
+    setTimeout(flySleigh, 4000); setTimeout(santaPeek, 2500);
+    var iv = setInterval(function () {
+      if (Date.now() < XM_END) { decorate(); return; }
+      clearInterval(iv);
+      { // الوقت عدّى والبرنامج مفتوح: نشيل كل حاجة ونرجّع الأصلي
+        stopMusic(); stopSnow();
+        ['xm-snow', 'xm-layer', 'xm-style'].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
+        document.querySelectorAll('.xm-rib,.xm-hat,.xm-fab,.xm-item').forEach(function (el) { el.remove(); });
+        root.classList.remove('xm-off');
+      }
+    }, 30000);
+    window.__xmas = { peek: santaPeek, fly: flySleigh, pop: popRandom, burst: burst, start: startMusic };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
