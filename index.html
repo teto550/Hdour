@@ -98,6 +98,14 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 .settings-dropdown-item:hover{background:var(--surface);}
 .settings-dropdown-item.danger{color:var(--danger);}
 .settings-dropdown-divider{border-top:1px solid var(--border);margin:4px 0;}
+.bio-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;margin-bottom:6px;position:relative;}
+.bio-switch-row input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;}
+.bio-switch{position:relative;width:50px;height:28px;border-radius:999px;background:var(--border);flex-shrink:0;transition:background .2s;}
+.bio-switch::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;}
+.bio-switch-row input:checked+.bio-switch{background:var(--success);}
+.bio-switch-row input:checked+.bio-switch::after{transform:translateX(-22px);}
+.bio-switch-row input:disabled+.bio-switch{opacity:.4;}
+.bio-switch-row input:focus-visible+.bio-switch{outline:2px solid var(--accent);outline-offset:2px;}
 .app-content{flex:1;min-height:0;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;max-width:100%;}
 
 .tabs{display:flex;gap:6px;margin-bottom:18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px;}
@@ -740,6 +748,7 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
         <button class="settings-dropdown-item" id="settings-dropdown-notif" style="display:none" onclick="toggleNotifications()"><span>🔔 الإشعارات</span><span id="notif-state" style="font-size:12px;font-weight:800"></span></button>
         <div class="settings-dropdown-divider"></div>
         <button class="settings-dropdown-item danger" onclick="closeSettingsMenu();doLogout()">🚪 تسجيل الخروج</button>
+        <button class="settings-dropdown-item danger" id="bio-fulllogout-item" style="display:none" onclick="doFullLogout()">🧹 خروج ومسح البصمة</button>
       </div>
     </div>
     </div>
@@ -1876,7 +1885,7 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
       </div>
 
       <div id="settings-bio-section" style="display:none;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
-        <div class="section-title" style="margin-bottom:6px">الدخول بالبصمة أو الوش</div>
+        <label class="bio-switch-row" for="settings-bio-switch"><span class="section-title" style="margin:0">الدخول بالبصمة أو الوش</span><input type="checkbox" id="settings-bio-switch" role="switch" onchange="onBioSwitch(this)"><span class="bio-switch" aria-hidden="true"></span></label>
         <p id="settings-bio-status" style="font-size:12px;color:var(--text-dim);margin:0 0 10px;line-height:1.7"></p>
         <div id="settings-bio-pass-wrap" style="display:none">
           <label class="field-label">اكتب كلمة المرور بتاعتك للتأكيد</label>
@@ -3026,6 +3035,7 @@ window.toggleSettingsMenu = (e) => {
   updateNotifBtn();
   dd.style.display = opening ? 'block' : 'none';
   if (opening) document.addEventListener('click', closeSettingsMenuOutside);
+  if (opening) { const fl = document.getElementById("bio-fulllogout-item"); const bd = bioData(); if (fl) fl.style.display = bd && bd.email === currentEmail ? "flex" : "none"; }
 };
 window.closeSettingsMenu = () => { document.getElementById('settings-dropdown').style.display = 'none'; document.removeEventListener('click', closeSettingsMenuOutside); };
 function closeSettingsMenuOutside(e) { if (!e.target.closest('.settings-menu-wrap')) window.closeSettingsMenu(); }
@@ -3244,6 +3254,21 @@ async function bioIdbDel(k) {
   const db0 = await bioIdb();
   return new Promise((res, rej) => { const t = db0.transaction(BIO_STORE, 'readwrite'); t.objectStore(BIO_STORE).delete(k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
 }
+// سبب عدم توفر البصمة (فاضي = مدعومة) — بيظهر في «ملفي» بدل ما القسم يستخبى
+async function bioUnsupportedReason() {
+  try {
+    if (!window.isSecureContext) return "لازم تفتح التطبيق من الرابط الرسمي (https) علشان البصمة تشتغل.";
+    if (!window.PublicKeyCredential) return "المتصفح ده مش بيدعم الدخول بالبصمة. افتح التطبيق من Chrome (أندرويد) أو Safari (آيفون).";
+    if (!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) return "الموبايل ده مفيهوش بصمة أو قفل شاشة متفعّل. فعّل بصمة أو قفل الشاشة من إعدادات الموبايل وبعدين جرب تاني.";
+    if (PublicKeyCredential.getClientCapabilities) {
+      const c = await PublicKeyCredential.getClientCapabilities();
+      if (c && c["extension:prf"] === false) return "المتصفح أو نسخة النظام عندك مش بيدعموا البصمة الآمنة. حدّث المتصفح (Chrome) أو النظام وجرب تاني.";
+    }
+    return "";
+  } catch (e) {
+    return "معرفناش نتأكد إن البصمة مدعومة على الجهاز ده. جرب تفتح التطبيق من Chrome.";
+  }
+}
 async function bioSupported() {
   try {
     if (!(window.PublicKeyCredential && window.isSecureContext && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) return false;
@@ -3351,39 +3376,105 @@ async function bioUnlock() {
   secret.fill(0);
   return { email: d.email, pass: JSON.parse(new TextDecoder().decode(plain)).p };
 }
+// ===== تحسينات البصمة: محاولات فاشلة، سويتش «ملفي»، خروج كامل =====
+const BIO_MAX_FAILS = 3; // بعد 3 محاولات بصمة فاشلة/ملغية ورا بعض بنستخبّى زرار البصمة ونرجع للباسورد
+const BIO_FAILS = "bc_bio_fails_" + BIO_APP;
+// العدّاد مربوط بالبصمة المتسجلة دلوقتي — لو اتفعّلت من جديد بيبدأ من الصفر
+function bioFails() {
+  try { const d = bioData(), f = JSON.parse(sessionStorage.getItem(BIO_FAILS) || "null"); return d && f && f.c === d.credId ? f.n : 0; } catch { return 0; }
+}
+function bioSetFails(n) {
+  try { const d = bioData(); if (n && d) sessionStorage.setItem(BIO_FAILS, JSON.stringify({ c: d.credId, n })); else sessionStorage.removeItem(BIO_FAILS); } catch {}
+}
+function bioFocusPassword(email) {
+  const em = document.getElementById("login-email"), pw = document.getElementById("login-pass");
+  if (em && !em.value && email) em.value = email;
+  if (pw) { pw.value = ""; pw.focus(); }
+}
+// السويتش في «ملفي» بيعكس الحالة الحقيقية، وبيشغّل نفس خطوات التفعيل/الإلغاء
+function bioSyncSwitch() {
+  const sw = document.getElementById("settings-bio-switch");
+  if (!sw) return;
+  const step = window._bioSettingsStep;
+  sw.checked = step === "off";
+  sw.disabled = step === "unsupported";
+}
+window.onBioSwitch = (sw) => {
+  const step = window._bioSettingsStep;
+  if (step === "unsupported") { sw.checked = false; return; }
+  if (step === "confirm") { refreshBioSettings(); return; } // قفل السويتش وسط التفعيل = إلغاء
+  sw.checked = step === "off"; // الحالة بتتغير بس لما التفعيل أو الإلغاء يخلص فعلاً
+  toggleBioFromSettings();
+};
+// خروج كامل: تسجيل خروج + مسح الدخول بالبصمة من الموبايل ده
+window.doFullLogout = async () => {
+  closeSettingsMenu();
+  await bioDisable();
+  await doLogout();
+};
 async function refreshBioLoginButton() {
   const btn = document.getElementById('bio-login-btn');
   if (!btn) return;
-  btn.style.display = (bioData() && await bioSupported()) ? 'block' : 'none';
+  const bd = bioData();
+  btn.style.display = bd && bioFails() < BIO_MAX_FAILS && await bioSupported() ? "block" : "none";
+  const em = document.getElementById("login-email");
+  if (bd && em && !em.value) em.value = bd.email;
 }
 window.doBioLogin = async () => {
-  const err = document.getElementById('login-error');
-  const btn = document.getElementById('bio-login-btn');
-  err.style.display = 'none';
+  const err = document.getElementById("login-error");
+  const btn = document.getElementById("bio-login-btn");
+  err.style.display = "none";
+  if (btn.disabled) return; // طلب بصمة واحد بس في نفس الوقت (ضغطتين ورا بعض بيبوّظوا الطلب)
+  btn.disabled = true;
+  try { await bioLoginFlow(err); } finally { btn.disabled = false; }
+};
+async function bioLoginFlow(err) {
+  const say = (t) => { err.textContent = t; err.style.display = "block"; };
+  const d0 = bioData(), email0 = d0 && d0.email;
   let creds;
-  try { creds = await bioUnlock(); }
-  catch (e) {
-    if (e && (e.message === 'no-key' || e.message === 'no-prf' || e.message === 'no-bio' || e.name === 'OperationError')) {
+  try {
+    creds = await bioUnlock();
+  } catch (e) {
+    if (e && (e.message === "no-key" || e.message === "no-prf" || e.message === "no-bio" || e.name === "OperationError")) {
+      // البيانات مبقتش تتفك (البصمات أو قفل الشاشة اتغيّروا، أو بيانات المتصفح اتمسحت)
       await bioDisable();
-      err.textContent = 'البصمة محتاجة تتفعّل تاني — ادخل بالإيميل والباسورد وفعّلها من «ملفي»';
-    } else {
-      err.textContent = 'اتلغت البصمة أو معرفناش نتعرف عليها، حاول تاني أو ادخل بالإيميل';
+      say("البصمة محتاجة تتفعّل تاني — ادخل بالإيميل والباسورد وفعّلها من «ملفي»");
+      bioFocusPassword(email0);
+      return;
     }
-    err.style.display = 'block';
+    // NotAllowedError = اتلغت، أو البصمة مطابقتش، أو الوقت خلص (المتصفح مبيفرّقش بينهم)
+    const n = bioFails() + 1;
+    bioSetFails(n);
+    if (n >= BIO_MAX_FAILS) {
+      say("البصمة أو الوش فشلوا أكتر من مرة — ادخل بالإيميل والباسورد. لو فضلت تفشل، ألغيها من «ملفي» وفعّلها تاني.");
+      refreshBioLoginButton();
+      bioFocusPassword(email0);
+    } else {
+      say("اتلغت البصمة أو معرفناش نتعرف عليها، حاول تاني أو ادخل بالإيميل");
+    }
     return;
   }
-  btn.disabled = true;
   explicitAuthAction = true;
-  try { await signInWithEmailAndPassword(auth, creds.email, creds.pass); }
-  catch {
+  try {
+    await signInWithEmailAndPassword(auth, creds.email, creds.pass);
+    bioSetFails(0);
+  } catch (e) {
     explicitAuthAction = false;
-    // غالبًا الباسورد اتغيّر — نمسح البصمة القديمة عشان متفضلش بتفشل
-    await bioDisable();
-    err.textContent = 'كلمة المرور اتغيّرت — ادخل بالإيميل والباسورد وفعّل البصمة من جديد';
-    err.style.display = 'block';
+    const code = (e && e.code) || "";
+    if (code === "auth/network-request-failed") {
+      say("مفيش نت — اتأكد من الاتصال وجرب تاني"); // البصمة بتفضل متفعّلة
+    } else if (code === "auth/too-many-requests") {
+      say("محاولات كتير — استنى شوية وجرب تاني، أو ادخل بالإيميل والباسورد");
+    } else if (["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/user-disabled", "auth/invalid-login-credentials", "auth/invalid-email"].includes(code)) {
+      // الباسورد اتغيّر (أو الحساب اتقفل) — نمسح البصمة القديمة عشان متفضلش بتفشل
+      await bioDisable();
+      say("كلمة المرور اتغيّرت — ادخل بالإيميل والباسورد وفعّل البصمة من جديد");
+      bioFocusPassword(creds.email);
+    } else {
+      say("معرفناش ندخّلك بالبصمة دلوقتي — جرب تاني أو ادخل بالإيميل والباسورد");
+    }
   }
-  btn.disabled = false;
-};
+}
 // عرض تفعيل البصمة بعد أول دخول بالإيميل والباسورد
 async function maybeOfferBio() {
   const c = pendingBioCreds; pendingBioCreds = null;
@@ -3410,8 +3501,18 @@ window.declineBioOffer = () => {
 async function refreshBioSettings() {
   const sec = document.getElementById('settings-bio-section');
   if (!sec) return;
-  if (!(await bioSupported())) { sec.style.display = 'none'; return; }
   sec.style.display = 'block';
+  const why = await bioUnsupportedReason();
+  const bioBtn = document.getElementById('settings-bio-btn');
+  if (why) {
+    document.getElementById('settings-bio-status').textContent = '⚠️ ' + why;
+    bioBtn.style.display = 'none';
+    document.getElementById('settings-bio-pass-wrap').style.display = 'none';
+    window._bioSettingsStep = 'unsupported';
+    bioSyncSwitch();
+    return;
+  }
+  bioBtn.style.display = '';
   const d = bioData(), mine = d && d.email === currentEmail;
   document.getElementById('settings-bio-status').textContent = mine
     ? 'البصمة مفعّلة على الموبايل ده ✅ تقدر تدخل بيها من شاشة الدخول.'
@@ -3420,15 +3521,17 @@ async function refreshBioSettings() {
   document.getElementById('settings-bio-pass-wrap').style.display = 'none';
   document.getElementById('settings-bio-pass').value = '';
   window._bioSettingsStep = mine ? 'off' : 'ask';
+  bioSyncSwitch();
 }
 // زرار «الدخول بالبصمة أو الوش» في قايمة ⚙️: بيفتح «ملفي» وينزل على طول لقسم البصمة (اختياري لكل خادم)
 window.openBioSettings = () => {
   openMyProfileModal();
   setTimeout(() => { const el = document.getElementById("settings-bio-section"); if (el && el.style.display !== "none") el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 350);
 };
-bioSupported().then((ok) => { const m = document.getElementById("bio-menu-item"); if (m && ok) m.style.display = ""; }).catch(() => {});
+bioSupported().then((ok) => { const m = document.getElementById("bio-menu-item"); if (m) m.style.display = ""; }).catch(() => {});
 window.toggleBioFromSettings = async () => {
   const step = window._bioSettingsStep;
+  if (step === 'unsupported') return;
   if (step === 'off') { await bioDisable(); showToast('اتلغت البصمة', 'info'); refreshBioSettings(); return; }
   const wrap = document.getElementById('settings-bio-pass-wrap');
   if (step === 'ask') {
@@ -3624,6 +3727,7 @@ window.doLogin = async () => {
     const _pw = document.getElementById('login-pass').value;
     pendingBioCreds = { email: _em.toLowerCase(), pass: _pw };
     await signInWithEmailAndPassword(auth, _em, _pw);
+    bioSetFails(0);
   } catch {
     pendingBioCreds = null;
     explicitAuthAction = false;
