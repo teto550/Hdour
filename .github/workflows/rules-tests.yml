@@ -3,9 +3,16 @@
 name: rules tests
 on:
   push:
-    paths: ['firestore.rules', 'tests/**', '.github/workflows/rules-tests.yml']
+    paths: ['firestore.rules', 'tests/**', 'tools/publish-rules.mjs', '.github/workflows/rules-tests.yml']
   pull_request:
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Publish even if the live rules were edited outside this repository'
+        type: boolean
+        default: false
+permissions:
+  contents: read
 jobs:
   rules:
     runs-on: ubuntu-latest
@@ -25,3 +32,32 @@ jobs:
         working-directory: tests
       - run: npm test
         working-directory: tests
+
+  # ينشر القواعد على Firebase بعد نجاح الاختبارات، من main بس. من غير أي مفتاح متخزن (شوف tools/publish-rules.mjs).
+  publish:
+    needs: rules
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # بنقارن القواعد الشغّالة بنسخ الملف القديمة قبل ما ننشر
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/877333539513/locations/global/workloadIdentityPools/github/providers/github
+          service_account: rules-publisher@hdour-d66d8.iam.gserviceaccount.com
+          token_format: access_token
+          create_credentials_file: false
+      - run: node tools/publish-rules.mjs
+        env:
+          PROJECT: hdour-d66d8
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          FORCE: ${{ inputs.force }}

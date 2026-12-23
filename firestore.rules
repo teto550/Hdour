@@ -41,6 +41,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/servants/$(sid))
         && supervises(get(/databases/$(database)/documents/servants/$(sid)).data);
     }
+    // دور خادم عادي على نفس الفصل بالظبط
+    function servantRoleOf(rid, cls) {
+      let r = get(/databases/$(database)/documents/roles/$(rid)).data;
+      return r.get('isAdmin', false) != true && r.get('isSupervisor', false) != true && r.get('classes', []) == cls.split(',');
+    }
     function classOk(c) {
       return isAdmin() || (isApproved() && c is string && (
         (c != '' && c in myClasses())
@@ -58,11 +63,11 @@ service cloud.firestore {
       // الاستثناء: الأدمن الأساسي (بإيميله) يقدر ينشئ حسابه كأدمن معتمد.
       allow create: if isSignedIn() && request.auth.uid == uid && (
         (request.resource.data.status == 'pending'
-          && request.resource.data.role in ['servant', 'supervisor']
-          && request.resource.data.email.lower() == request.auth.token.email.lower()
-          && !('sscCount' in request.resource.data)
-          && !('meetingCount' in request.resource.data)
-          && !('prepCount' in request.resource.data))
+          && request.resource.data.role == 'servant'
+          // الطلب بيحمل بيانات الفورم بس: لا دور ولا مسؤولية ولا أدوار (roleIds)، وفصل واحد. الصلاحيات بتتحدد وقت القبول
+          && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'dob', 'address', 'assignedClass', 'status', 'role', 'createdAt', 'lastActive'])
+          && request.resource.data.get('assignedClass', '') is string && request.resource.data.get('assignedClass', '').split(',').size() == 1
+          && request.resource.data.email.lower() == request.auth.token.email.lower())
         || (isPrimaryAdminEmail()
           && request.resource.data.status == 'approved'
           && request.resource.data.role == 'admin')
@@ -78,12 +83,18 @@ service cloud.firestore {
                  .hasOnly(['name', 'phone', 'address', 'dob', 'lastActive', 'fcmTokens']))
         || (supervises(resource.data)
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['sscCount', 'meetingCount', 'prepCount']))
+                 .hasOnly(['sscCount', 'meetingCount', 'prepCount'])
+            && request.resource.data.get('sscCount', 0) is int && request.resource.data.get('meetingCount', 0) is int && request.resource.data.get('prepCount', 0) is int)
+        // القبول من مسؤول الفصل: طلب خادم عادي، وكل فصوله من فصول المسؤول. وممكن يربطه بدور "خادم" لنفس الفصل بس (مش مسؤول ولا أدمن)
         || (supervises(resource.data)
-            && resource.data.status == 'pending'
-            && resource.data.get('role', 'servant') != 'admin'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-            && request.resource.data.status == 'approved')
+            && resource.data.status == 'pending' && request.resource.data.status == 'approved'
+            && resource.data.get('role', 'servant') == 'servant' && resource.data.get('supervisorClass', '') == ''
+            && resource.data.get('roleIds', []).size() == 0
+            && resource.data.assignedClass.split(',').hasOnly(mySupClasses())
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'roleId', 'roleIds'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['roleId', 'roleIds'])
+                || (request.resource.data.roleIds == [request.resource.data.roleId]
+                    && servantRoleOf(request.resource.data.roleId, resource.data.assignedClass))))
         || (isPrimaryAdminEmail() && request.auth.uid == uid
             && request.resource.data.role == 'admin'
             && request.resource.data.status == 'approved');
@@ -99,13 +110,12 @@ service cloud.firestore {
 
     // ===== roles (الأدوار + قايمة الأسماء الجاهزة) =====
     // القراءة لأي حد عامل حساب (فورم التسجيل بيعرض "اختار اسمك" بعد خطوة الإيميل والباسورد) — مش مفتوحة للنت كله. الأدمن بس يكتب،
-    // وأي حساب سجّل فعلاً (عنده مستند خادم) يقدر بس يشيل اسمه من pendingNames: من غير إضافة، وبحد أقصى 5 أسماء في الطلب
-    // (الاسم الواحد ممكن يتكرر بصيغ كتابة مختلفة) — عشان حساب pending مايمسحش قايمة الأسماء كلها.
+    // ومسؤول الفصل يقدر بس يشيل اسم من pendingNames (بعد ما يقبله): من غير إضافة، وبحد أقصى 5 صيغ للاسم في الطلب.
     match /roles/{roleId} {
       allow read: if isSignedIn();
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
-        || (hasServantDoc()
+        || (isSupervisor()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingNames'])
             && request.resource.data.pendingNames.toSet().difference(resource.data.pendingNames.toSet()).size() == 0
             && resource.data.pendingNames.toSet().difference(request.resource.data.pendingNames.toSet()).size() <= 5);
@@ -113,11 +123,18 @@ service cloud.firestore {
 
     // ===== students (المخدومين) — الخادم يقرا ويعدّل مخدومين فصوله بس (classSection) =====
     // ممنوع ينقل مخدوم لفصل مش بتاعه. الاستعلام لازم يحتوي where('classSection','in',[فصوله]).
+    // الصورة لازم تكون صورة، و id المخدوم حروف وأرقام بس (الاتنين بيتحطوا جوه كود الصفحة)
+    function photoOk(d) {
+      return !('photo' in d) || d.photo == null || d.photo == ''
+        || (d.photo is string && d.photo.size() < 1000000 && (d.photo[0:11] == 'data:image/' || d.photo[0:8] == 'https://'));
+    }
     match /students/{id} {
       allow read: if classOk(resource.data.get('classSection', ''));
-      allow create: if classOk(request.resource.data.get('classSection', ''));
+      allow create: if classOk(request.resource.data.get('classSection', ''))
+                    && id.matches('^[A-Za-z0-9_-]{1,64}$') && photoOk(request.resource.data);
       allow update: if classOk(resource.data.get('classSection', ''))
-                    && classOk(request.resource.data.get('classSection', ''));
+                    && classOk(request.resource.data.get('classSection', ''))
+                    && (request.resource.data.get('photo', null) == resource.data.get('photo', null) || photoOk(request.resource.data));
       // الحذف للأدمن، وكمان لأي خادم عنده صلاحية على فصل "أولياء الأمور" (id ثابت = parents) يحذف أولياء الأمور بس
       allow delete: if isAdmin()
                     || (resource.data.get('classSection', '') == 'parents' && classOk('parents'));
@@ -153,7 +170,7 @@ service cloud.firestore {
     // المسح: صاحب الرسالة، أو مسؤول فصلها، أو الأدمن. الرسايل القديمة اللي من غير createdBy: الأدمن (أو مسؤول الفصل) بس.
     match /messageTemplates/{id} {
       allow read: if isApproved();
-      allow create: if isApproved()
+      allow create: if id.matches('^[A-Za-z0-9_-]{1,64}$') && isApproved()
         && request.resource.data.keys().hasOnly(['name', 'text', 'classSection', 'timestamp', 'createdBy'])
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.name is string

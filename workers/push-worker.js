@@ -143,9 +143,9 @@ const supervisedIds = (u) => splitIds(u.supervisorClass !== undefined && u.super
 
 export default {
   async fetch(request, env) {
-    const allowed = env.ALLOWED_ORIGIN || '';
+    const allowed = env.ALLOWED_ORIGIN || 'https://teto550.github.io';
     const cors = {
-      'Access-Control-Allow-Origin': allowed || '*',
+      'Access-Control-Allow-Origin': allowed,
       'Access-Control-Allow-Headers': 'Authorization, Content-Type',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Vary': 'Origin',
@@ -298,7 +298,7 @@ export default {
       });
       return json({ ok: true, ...out }, 200, cors);
     } catch (e) {
-      return json({ error: String((e && e.message) || e) }, 401, cors);
+      console.error(e); return json({ error: 'request failed' }, 401, cors);
     }
   },
 };
