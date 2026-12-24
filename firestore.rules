@@ -128,13 +128,16 @@ service cloud.firestore {
       return !('photo' in d) || d.photo == null || d.photo == ''
         || (d.photo is string && d.photo.size() < 1000000 && (d.photo[0:11] == 'data:image/' || d.photo[0:8] == 'https://'));
     }
+    // الاسم نص قصير (بيتفحص لما يتغيّر بس، علشان أي ملف قديم يفضل يتعدّل)
+    function nameOk(d) { return !('name' in d) || (d.name is string && d.name.size() <= 200); }
     match /students/{id} {
       allow read: if classOk(resource.data.get('classSection', ''));
       allow create: if classOk(request.resource.data.get('classSection', ''))
-                    && id.matches('^[A-Za-z0-9_-]{1,64}$') && photoOk(request.resource.data);
+                    && id.matches('^[A-Za-z0-9_-]{1,64}$') && photoOk(request.resource.data) && nameOk(request.resource.data);
       allow update: if classOk(resource.data.get('classSection', ''))
                     && classOk(request.resource.data.get('classSection', ''))
-                    && (request.resource.data.get('photo', null) == resource.data.get('photo', null) || photoOk(request.resource.data));
+                    && (request.resource.data.get('photo', null) == resource.data.get('photo', null) || photoOk(request.resource.data))
+                    && (request.resource.data.get('name', null) == resource.data.get('name', null) || nameOk(request.resource.data));
       // الحذف للأدمن، وكمان لأي خادم عنده صلاحية على فصل "أولياء الأمور" (id ثابت = parents) يحذف أولياء الأمور بس
       allow delete: if isAdmin()
                     || (resource.data.get('classSection', '') == 'parents' && classOk('parents'));
