@@ -152,6 +152,9 @@ const ADMIN_EMAIL = 'devidemele@gmail.com';
   await ok('S1 تحط صورة', S1.doc('students/k1').update({ photo: 'data:image/jpeg;base64,AAAA' }));
   await no('S1 تحط كلام مكان الصورة', S1.doc('students/k1').update({ photo: "x');background:url('//evil" }));
   await ok('S1 تمسح الصورة', S1.doc('students/k1').update({ photo: '' }));
+  await no('S1: الاسم مش نص', S1.doc('students/k1').update({ name: { a: 1 } }));
+  await no('S1: اسم طويل جدًا', S1.doc('students/k1').update({ name: 'x'.repeat(5000) }));
+  await ok('S1: تعديل الاسم عادي', S1.doc('students/k1').update({ name: 'مخدوم 1' }));
   await no('S1 تضيف مخدوم بـ id فيه كود', S1.doc("students/a');alert(1)").set({ name: 'x', classSection: 'c1' }));
 
   console.log('== الحضور والآيات');
